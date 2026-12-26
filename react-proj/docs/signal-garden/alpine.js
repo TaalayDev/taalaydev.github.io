@@ -120,7 +120,7 @@ function outdoorMaterial(uniforms, wind = 0, rock = false) {
       }`,
     fragmentShader: `
       uniform vec3 lightDir, sunlight, haze, m;
-      uniform float n, level;
+      uniform float n, level, overcast;
       varying vec3 tint, world, norm;
       void main() {
         if (world.y < level) discard;
@@ -129,6 +129,8 @@ function outdoorMaterial(uniforms, wind = 0, rock = false) {
         float sun = max(dot(lightDir, normalW),0.);
         float d = distance(cameraPosition,world);
         float mist = 1.-exp(-d*(.0019 + .0027*exp(-max(world.y,0.)*.09)));
+        float valley = exp(-max(world.y,0.)*.32)*smoothstep(12.,62.,d);
+        mist += (1.-mist)*valley*(.15+.25*overcast)*(1.-n);
         vec3 ambient = mix(vec3(.27,.34,.43) + m*.18,vec3(.045,.083,.16),n);
         vec3 lit = tint * (ambient*(.72+.28*normalW.y) + sunlight * sun);
         ${rock ? `
@@ -174,7 +176,7 @@ function addLake(scene, uniforms, small) {
       varying vec3 world;
       uniform sampler2D reflected,depthMap;
       uniform mat4 reflectionVP;
-      uniform vec3 g;
+      uniform vec3 g,orb;
       uniform float n,uT;
       float hash(vec2 p) {
         vec3 v = fract(p.xyx*vec3(.1031,.103,.0973));
@@ -205,7 +207,7 @@ function addLake(scene, uniforms, small) {
         float edge = (1.-smoothstep(.01,.25,depth)) * smoothstep(.62,.99,rings);
         c += vec3(.32,.45,.4)*edge*(1.-.85*n);
         // The bright band follows the glow on the sky dome.
-        float track = max(0.,dot(normalize(-eye.xz),normalize(vec2(-.25,-1.))));
+        float track = max(0.,dot(normalize(-eye.xz),normalize(orb.xz)));
         float sparkle = pow(track,68.) * smoothstep(.34,.6,wave) * (1.-smoothstep(45.,100.,distance(world,cameraPosition)));
         c += g * (sparkle*2.6 + .08*pow(track,16.));
         gl_FragColor = vec4(c,1.);

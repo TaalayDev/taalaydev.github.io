@@ -1,3 +1,4 @@
+import { skyMaterial, wildlife } from './atmosphere.js';
 import { furnish, miniature } from './miniatures.js';
 import { companion, picking } from './pip-behavior.js';
 import * as THREE from 'three';
@@ -164,7 +165,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     const o = node(n); scene.add(o); if (['g_beds', 'g_benchglow'].includes(n)) o.traverse(k => k.castShadow = false);
   }
   const pane = node('g_glass'); pane.material = glass('.025', '.22'); pane.castShadow = pane.receiveShadow = false; scene.add(pane);
-  const skyU = { z: { value: new THREE.Color() }, m: { value: new THREE.Color() }, h: { value: new THREE.Color() }, g: { value: new THREE.Color() }, n: { value: 0 }, uT: time };
+  const skyU = { orb: { value: V() }, overcast: { value: 0 }, z: { value: new THREE.Color() }, m: { value: new THREE.Color() }, h: { value: new THREE.Color() }, g: { value: new THREE.Color() }, n: { value: 0 }, uT: time };
   const waterPlants = furnish(scene, time, skyU.n, small);
   const updateAlps = buildAlps(scene, skyU, small);
 
@@ -377,15 +378,8 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   const hemi = new THREE.HemisphereLight('#dcebf5', '#56603a', 1); scene.add(hemi);
   const face = new THREE.PointLight('#ffeeda', 3, 6, 1.6); scene.add(face);
   const lamps = [[-1.4, 1.7, -6.6], [1.5, 1.7, -13.7], [-1.3, 1.7, -20.7]].map(p => { const l = new THREE.PointLight('#ffb066', 0, 6, 1.5); l.position.set(...p); scene.add(l); return l; });
-  const sky = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
-    vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 d;uniform vec3 z,m,h,g;uniform float n,uT;
-      float H(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
-      void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(h,m,smoothstep(0.,.22,y));c=mix(c,z,smoothstep(.16,.75,y));
-      c+=g*pow(max(dot(v,normalize(vec3(-.25,.13,-1.))),0.),26.)*.8*(1.-n*.6);
-      vec3 q=v*150.,i=floor(q);float r=H(i);vec3 o=fract(q)-.5;float s=smoothstep(.34,.0,length(o))*step(.985,r)*(.55+.45*sin(uT*1.6+r*900.));
-      float band=pow(max(0.,1.-abs(dot(v,normalize(vec3(.75,.35,.35))))*2.2),3.);c+=n*(s*vec3(1.6,1.9,2.4)*smoothstep(.02,.2,y)+band*vec3(.05,.08,.13));
-      gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
+  const sky = skyMaterial(skyU);
+  const animateWildlife = wildlife(scene);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), sky); scene.add(dome);
   { // soft reflections for ceramic and glass
     const e = new THREE.Scene(), sm = new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true }), g = new THREE.SphereGeometry(10, 32, 16), c = [], p = g.attributes.position;
@@ -535,10 +529,16 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
 
     /* daylight to starlight */
     const n = skyCol(s, 10), U = sky.uniforms; skyCol(s, 1, U.z.value); skyCol(s, 2, U.m.value); skyCol(s, 3, U.h.value); skyCol(s, 4, U.g.value); skyCol(s, 5, scene.fog.color); skyCol(s, 6, sun.color); U.n.value = n; motes.uniforms.n.value = n;
-    sun.intensity = skyCol(s, 7); const sl = skyCol(s, 8), lp = skyCol(s, 9); hemi.intensity = sl * .55; scene.environmentIntensity = sl * .5; sunK.value = Math.max(.12, sun.intensity / 4.4); signal.uniforms.uK.value = .8 + lp * .25;
+    const cloud = ease((s-4.6)/2) * (1-ease((s-8)/2.4));
+    U.overcast.value = cloud;
+    const moon = ease((n-.34)/.52);
+    U.orb.value.set(-.06 + moon*(portrait ? .34 : .06),
+      .175 + .46*Math.sin(Math.PI*clamp(s/12)) - .105*ease((s-12)/3) + .24*moon, -1).normalize();
+    sun.intensity = skyCol(s, 7) * (1-.24*cloud); const sl = skyCol(s, 8), lp = skyCol(s, 9); hemi.intensity = sl * .55; scene.environmentIntensity = sl * .5; sunK.value = Math.max(.12, sun.intensity / 4.4); signal.uniforms.uK.value = .8 + lp * .25;
     lamps.forEach(l => l.intensity = lp * 1.5); face.position.copy(camera.position).lerp(pip.position.clone().setY(2.1), .55); face.position.y = 2.2; face.intensity = 1.6 + lp * .9;
     const cz = THREE.MathUtils.clamp(tgt.z, -28, -1.2), cx = tgt.x * .4; sun.target.position.set(cx, .5, cz + 1); sun.position.set(cx - 9.5, 8.2 - ease((s - 9.6) / 7) * 2.2, cz + 1 + (-5.2 + ease(s / 4) * 8.2 + ease((s - 17.2) / .8)));
     if (!draw) return;
+    animateWildlife(t,n);
     waterPlants();
     updateAlps(renderer, camera, dome, sun, s);
     if (bloom) bloom.strength = .16 + n * .22;
