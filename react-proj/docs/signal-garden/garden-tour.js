@@ -1,3 +1,4 @@
+export { tourControls } from './tour-controls.js';
 import { mobileFoliage } from './mobile-foliage.js';
 import { skyMaterial, wildlife } from './atmosphere.js';
 import { furnish, miniature } from './miniatures.js';
@@ -21,7 +22,7 @@ export const BEATS = [ // what Pip shows, in order; the page's lists use the sam
   ...run('app', 5, 10.25, .65), ...run('app', 4, 14.75, .65).map(b => ({ ...b, i: b.i + 5 })),
 ];
 BEATS[5].b = 5.4;
-const YEARS = ['2018', '2019', '2021', '2022', '2022', '2024'], STACK = [ // sign on the rack, then its icons: the first one hangs large
+const YEARS = ['2018', '2019', '2021', 'Jan 22', 'Sep 22', '2024'], STACK = [ // sign on the rack, then its icons: the first one hangs large
   ['Android', 'android', 'java', 'kotlin', 'jetpackcompose'], ['Flutter', 'flutter', 'dart'], ['Web', 'javascript', 'react', 'vuejs'], ['Backend', 'php', 'laravel'], ['iOS, macOS', 'apple', 'swift']];
 const LOGO = n => `https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/${n}/${n}-original.svg`;
 const APPS = [ // name, x, z
@@ -90,7 +91,7 @@ const cam = [1, 2, 3, 4, 5, 6].map(c => curve(CAM, c)), pipX = curve(PIP, 1), pi
 // with reduced motion the scene only shows these still views
 const STILLS = [0, ...BEATS.map(b => b.b - .06), END]; // reduced motion: one still view per step
 
-export async function start(canvas, onFrame, tick = () => {}, openProject = () => {}) {
+export async function start(canvas, onFrame, tick = () => {}, openProject = () => {}, selectStop = () => {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: small, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -289,7 +290,16 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   const arms = ['L', 'R'].map(s => { const u = J('upper_' + s), f = J('fore_' + s), w = J('wrist_' + s), gr = J('grip_' + s), S = cp(u), E = cp(f), W = cp(w), G = cp(gr); return { s: s === 'L' ? 1 : -1, u, f, w, S, a: E.clone().sub(S), b: W.clone().sub(E), h: G.clone().sub(W).normalize(), qp: cq(u.parent).invert(), qu: cq(u), qf: cq(f), qw: cq(w), t: V((s === 'L' ? 1 : -1) * .46, .86, .3), d: V(0, -.6, .8).normalize() }; });
   const friend = companion({pip,eyes,head:headJ,sprout,calm,redraw:()=>redraw()});
   const pose = friend.state;
-  picking(canvas,camera,pip,pods,friend,openProject,i=>!detail.open && (i<5 ? S.s>9.9 && S.s<13.9 : S.s>14.35 && S.s<17.7));
+  const targets = [
+    ...pods.map(p=>[p.g]),
+    ...years.map(y=>[y.g]),
+    ...tools.map(k=>[k.g,k.o])
+  ];
+  picking(canvas,camera,pip,targets,friend,
+    i=>i<pods.length ? openProject(i) : selectStop(i-pods.length),
+    i=>!detail.open && (i<5 ? S.s>9.9 && S.s<13.9 :
+      i<pods.length ? S.s>14.35 && S.s<17.7 :
+      i<pods.length+years.length ? S.s>1.75 && S.s<5.65 : S.s>5.95 && S.s<9.25));
   const off = chest.worldToLocal(pip.localToWorld(V(0, 0, 0))); // Pip's own origin, in chest space
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
   const wavePose = new THREE.Quaternion();

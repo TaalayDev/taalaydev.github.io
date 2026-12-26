@@ -129,17 +129,23 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
 <script type="importmap">{"imports": {"three": "./static/garden/assets/vendor/three.js", "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.mjs"}}</script>
 </head>
 <body id="top">
+<a class="skip-tour" href="?view=plain#career">Skip the 3D tour</a>
 <div class="nav">
   <a class="logo" href="#top" aria-label="Taalay, back to the top">Taalay<svg class="sprout" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 57V31" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M30 36C30 18 19 9 3 9c0 17 9 27 27 27ZM30 28C30 12 40 3 57 3c0 16-10 25-27 25Z" fill="currentColor"/></svg></a>
   <button class="pill tour" type="button"><span class="lbl">Follow Pip</span><span class="d"><svg class="play" viewBox="0 0 10 10"><path d="M2.5 1 9 5 2.5 9z" fill="currentColor"/></svg><svg class="pause" viewBox="0 0 10 10"><path d="M3 1.5v7M7 1.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></button>
   <span class="where">Software engineer, Kyrgyzstan</span>
   <a class="pill see" href="#projects" data-s="10.5">See projects<span class="d"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 1v8M1.5 5.5 5 9l3.5-3.5"/></svg></span></a>
+  <nav class="chapters" aria-label="Garden chapters">
+    <button type="button" aria-label="Previous chapter">←</button><button type="button" aria-controls="menu" aria-haspopup="dialog"></button><button type="button" aria-label="Next chapter">→</button>
+    <progress aria-label="Tour progress" max="100" value="0"></progress>
+  </nav>
   <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 7h16M2 13h16"/></svg></button>
 </div>
-<dialog id="menu" aria-label="Menu">
+<dialog id="menu" aria-label="Menu" data-lenis-prevent>
   <button class="x" type="button" aria-label="Close menu"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m4 4 12 12M16 4 4 16"/></svg></button>
-  <nav><a href="#career" data-s="2.4" style="--d:0">Journey</a><a href="#tools" data-s="6.5" style="--d:1">Tech stack</a><a href="#projects" data-s="10.5" style="--d:2">Projects</a><a href="#contact" data-s="19.4" style="--d:3">Contact</a></nav>
-  <div class="links"><a href="/files/Aslanbek_Uulu_Taalaybek_CV.pdf">CV</a><a href="https://github.com/TaalayDev">GitHub</a><a href="https://www.linkedin.com/in/taalaydev/">LinkedIn</a><a href="https://t.me/taalay_dev">Telegram</a></div>
+  <nav><a href="#top">Welcome</a><a href="#career" data-s="2.4" style="--d:0">Journey</a><a href="#tools" data-s="6.5" style="--d:1">Tech stack</a><a href="#projects" data-s="10.5" style="--d:2">Projects</a><a class="stories" href="#projects" data-s="15">Stories</a><a href="#contact" data-s="19.4" style="--d:3">Contact</a></nav>
+  <p class="shortcuts"><kbd>←</kbd> <kbd>→</kbd> Browse each stop &nbsp; <kbd>Space</kbd> Next section</p>
+  <div class="links"><a class="mode" href="?view=plain">View without 3D</a><a href="/files/Aslanbek_Uulu_Taalaybek_CV.pdf">CV</a><a href="https://github.com/TaalayDev">GitHub</a><a href="https://www.linkedin.com/in/taalaydev/">LinkedIn</a><a href="https://t.me/taalay_dev">Telegram</a></div>
 </dialog>
 
 <div class="story" id="story">
@@ -152,22 +158,22 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
       <p class="copy"><span class="m"><span>Software engineer</span></span> <span class="m"><span>growing mobile apps</span></span> <span class="m"><span>and creative tools.</span></span></p>
       <p class="copy two"><span class="m"><span>My path, my tools</span></span> <span class="m"><span>and nine projects,</span></span> <span class="m"><span>in one garden.</span></span></p>
     </header>
-      <section class="panel st grow" data-st><h2>My journey so far</h2>
+      <section class="panel st grow" data-st><h2>My journey so far</h2><div class="timeline" role="group" aria-label="Career milestones"></div>
         <ol>
-          <li data-i="0"><div class="it"><b>Freelance<em>2018 – 2019</em></b><span class="more"><span>Android and web developer</span></span></div></li>
-          <li data-i="1"><div class="it"><b>One-Team company<em>2019 – 2021</em></b><span class="more"><span>Cofounder, Android developer</span></span></div></li>
-          <li data-i="2"><div class="it"><b>Oracle Digital<em>2021 – 2022</em></b><span class="more"><span>Flutter developer, remote contract</span></span></div></li>
-          <li data-i="3"><div class="it"><b>ItAdis<em>Jan – Sep 2022</em></b><span class="more"><span>Lead Flutter and Android developer</span></span></div></li>
-          <li data-i="4"><div class="it"><b>Oracle Digital<em>Sep 2022 – Feb 2024</em></b><span class="more"><span>Lead Flutter and Android developer</span></span></div></li>
-          <li data-i="5"><div class="it"><b>Peacky Group<em>Mar – Sep 2024</em></b><span class="more"><span>Android, then iOS and macOS developer</span></span></div></li>
+          <li data-i="0"><button type="button" class="it"><b>Freelance<em>2018 – 2019</em></b><span class="more"><span>Android and web developer</span></span></button></li>
+          <li data-i="1"><button type="button" class="it"><b>One-Team company<em>2019 – 2021</em></b><span class="more"><span>Cofounder, Android developer</span></span></button></li>
+          <li data-i="2"><button type="button" class="it"><b>Oracle Digital<em>2021 – 2022</em></b><span class="more"><span>Flutter developer, remote contract</span></span></button></li>
+          <li data-i="3"><button type="button" class="it"><b>ItAdis<em>Jan – Sep 2022</em></b><span class="more"><span>Lead Flutter and Android developer</span></span></button></li>
+          <li data-i="4"><button type="button" class="it"><b>Oracle Digital<em>Sep 2022 – Feb 2024</em></b><span class="more"><span>Lead Flutter and Android developer</span></span></button></li>
+          <li data-i="5"><button type="button" class="it"><b>Peacky Group<em>Mar – Sep 2024</em></b><span class="more"><span>Android developer until May, then iOS and macOS developer</span></span></button></li>
         </ol></section>
       <section class="panel st" data-st><h2>My tech stack</h2>
         <ul>
-          <li data-i="6"><div class="it"><b>Android<span class="ts"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/android/android-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/java/java-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/kotlin/kotlin-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/jetpackcompose/jetpackcompose-original.svg" alt="" width="26" height="26" loading="lazy"></span></b><span class="more"><span><strong>Java, Kotlin, Jetpack Compose</strong>Where I started, in 2018.</span></span></div></li>
-          <li data-i="7"><div class="it"><b>Flutter<span class="ts"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/flutter/flutter-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/dart/dart-original.svg" alt="" width="26" height="26" loading="lazy"></span></b><span class="more"><span><strong>Dart</strong>One codebase for every screen.</span></span></div></li>
-          <li data-i="8"><div class="it"><b>Web<span class="ts"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/javascript/javascript-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/react/react-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/vuejs/vuejs-original.svg" alt="" width="26" height="26" loading="lazy"></span></b><span class="more"><span><strong>JavaScript, React, Vue</strong>Interfaces that run in the browser.</span></span></div></li>
-          <li data-i="9"><div class="it"><b>Backend<span class="ts"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/php/php-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/laravel/laravel-original.svg" alt="" width="26" height="26" loading="lazy"></span></b><span class="more"><span><strong>PHP, Laravel</strong>The server side, behind the screens.</span></span></div></li>
-          <li data-i="10"><div class="it"><b>iOS, macOS<span class="ts"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/apple/apple-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/swift/swift-original.svg" alt="" width="26" height="26" loading="lazy"></span></b><span class="more"><span><strong>Swift</strong>Native Apple apps, my newest addition.</span></span></div></li>
+          <li data-i="6"><button type="button" class="it"><b>Android<span class="ts"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/android/android-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/java/java-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/kotlin/kotlin-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/jetpackcompose/jetpackcompose-original.svg" alt="" width="26" height="26" loading="lazy"></span></b><span class="more"><span><strong>Java, Kotlin, Jetpack Compose</strong>Where I started, in 2018.</span></span></button></li>
+          <li data-i="7"><button type="button" class="it"><b>Flutter<span class="ts"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/flutter/flutter-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/dart/dart-original.svg" alt="" width="26" height="26" loading="lazy"></span></b><span class="more"><span><strong>Dart</strong>One codebase for every screen.</span></span></button></li>
+          <li data-i="8"><button type="button" class="it"><b>Web<span class="ts"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/javascript/javascript-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/react/react-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/vuejs/vuejs-original.svg" alt="" width="26" height="26" loading="lazy"></span></b><span class="more"><span><strong>JavaScript, React, Vue</strong>Interfaces that run in the browser.</span></span></button></li>
+          <li data-i="9"><button type="button" class="it"><b>Backend<span class="ts"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/php/php-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/laravel/laravel-original.svg" alt="" width="26" height="26" loading="lazy"></span></b><span class="more"><span><strong>PHP, Laravel</strong>The server side, behind the screens.</span></span></button></li>
+          <li data-i="10"><button type="button" class="it"><b>iOS, macOS<span class="ts"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/apple/apple-original.svg" alt="" width="26" height="26" loading="lazy"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/swift/swift-original.svg" alt="" width="26" height="26" loading="lazy"></span></b><span class="more"><span><strong>Swift</strong>Native Apple apps, my newest addition.</span></span></button></li>
         </ul></section>
       <section class="panel st right apps" data-st><h2>Featured work</h2>
         <ul>
@@ -265,7 +271,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, narrow = ma
 const story = $('#story'), hero = $('.hero'), h1 = $('h1'), fin = $('.fin'), sts = $$('[data-st]'), items = $$('.st li'), shade = { l: $('.shade.l'), r: $('.shade.r'), fog: $('.shade.fog') };
 const STATIONS = [[1.75, 2.05, 5.35, 5.65], [5.95, 6.25, 8.95, 9.25], [9.95, 10.25, 13.45, 13.75], [14.45, 14.75, 17.3, 17.6]], STOPS = [0, 2.4, 5.15, 6.5, 10.5, 15, 19.4];
 const win = (s, [a, b, c, d]) => ease((s - a) / (b - a)) * (1 - ease((s - c) / (d - c)));
-let END = 19.4, lenis = null, live = null, on = -1, now = 0, ended = false;
+let controls, END = 19.4, lenis = null, live = null, on = -1, now = 0, ended = false;
 
 /* sizes */
 const fit = () => {
@@ -277,6 +283,7 @@ fit(); addEventListener('resize', fit); document.fonts.ready.then(fit);
 /* everything the scroll position controls */
 const seen = (el, o) => { el.style.opacity = o; el.style.visibility = o > .02 ? 'visible' : 'hidden'; };
 function ui(s, beat) {
+  controls?.update(s,beat);
   now = s; const phone = narrow.matches;
   const h = 1 - ease((s - .4) / .5), f = ease((s - 18.25) / .45); seen(hero, h); h1.style.transform = `translateY(${-s * .4 * innerHeight * .94}px)`;
   seen(fin, f); fin.style.transform = `translateY(${(1 - f) * 34}px)`; if (body.classList.toggle('fin-on', f > .5) !== ended) { ended = !ended; $('.key').textContent = ended ? 'Back to start' : 'Next stop'; }
@@ -287,7 +294,22 @@ function ui(s, beat) {
   if (beat >= 0 && beat !== on) { on = beat; items.forEach((e, i) => { e.classList.toggle('on', i === beat); e.classList.toggle('done', i < beat); }); }
 }
 const span = () => story.offsetHeight - innerHeight, at = () => clamp((scrollY - story.offsetTop) / Math.max(1, span())) * END;
+// Keep the same point in the tour when the phone rotates or the viewport changes.
+let previousSpan = span(), progress = at() / END;
+addEventListener('resize', () => {
+  const nextSpan = span();
+  if (live && nextSpan !== previousSpan) {
+    stopTour();
+    const top = story.offsetTop + progress * nextSpan;
+    if (lenis) {
+      lenis.resize();
+      lenis.scrollTo(top, { immediate:true, force:true });
+    } else scrollTo({ top, behavior:'instant' });
+  }
+  previousSpan = nextSpan;
+});
 const chrome = () => {
+  if (!flat && span() === previousSpan) progress = clamp((scrollY-story.offsetTop)/Math.max(1,previousSpan));
   const p = flat ? $('main').getBoundingClientRect().top : Infinity, f = flat ? $('footer').getBoundingClientRect().top : Infinity, inStory = p > 40;
   body.classList.toggle('scrolled', scrollY > innerHeight * .35); body.classList.toggle('at-end', p < innerHeight * .55); body.classList.toggle('past', p < 30);
   body.classList.toggle('is-dark', inStory ? !flat && now > (narrow.matches ? 15.2 : 10) : f < 40);
@@ -308,7 +330,12 @@ function hop(dir) {
 }
 $('.key').onclick = () => hop(1);
 addEventListener('keydown', e => {
-  if ($('#project-view').open) return;
+  if (document.querySelector('dialog[open]')) return;
+  if (controls && !e.altKey && !e.ctrlKey && !e.metaKey && ['ArrowLeft','ArrowRight'].includes(e.key) && !e.target.closest?.('input,textarea,select,[contenteditable]')) {
+    e.preventDefault();
+    if (!e.repeat) controls.step(e.key === 'ArrowLeft' ? -1 : 1,at());
+    return;
+  }
   if (touring) { stopTour(); if (e.code === 'Space') e.preventDefault(); return; }
   if (e.code !== 'Space' || flat || e.metaKey || e.ctrlKey || e.altKey || $('#menu').open || e.target.closest?.('a,button,input,textarea,select')) return;
   e.preventDefault(); if (!e.repeat) hop(e.shiftKey ? -1 : 1);
@@ -332,7 +359,7 @@ $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { e.preventDefa
 $('.hello').onclick = () => live?.hello();
 
 /* opening */
-if (!calm && scrollY < 40) {
+if (!calm && scrollY < 40 && !location.hash) {
   body.classList.add('pre'); let done = false;
   const open = () => {
     if (done) return; done = true; body.classList.remove('pre');
@@ -345,20 +372,31 @@ if (!calm && scrollY < 40) {
 
 /* the live garden */
 addEventListener('scroll', chrome, { passive: true });
-const giveUp = () => { flat = true; root.classList.add('flat'); hero.style.cssText = ''; h1.style.transform = ''; sts.concat(fin).forEach(e => e.style.cssText = ''); chrome(); };
+const giveUp = () => { controls = null; flat = true; root.classList.add('flat'); hero.style.cssText = ''; h1.style.transform = ''; sts.concat(fin).forEach(e => e.style.cssText = ''); chrome(); };
 try {
-  if (navigator.connection?.saveData || !document.createElement('canvas').getContext('webgl2')) throw new Error('The live garden is off here, showing the still picture.');
-  const [scene, {projectPanel}] = await Promise.all([import('./static/garden/garden-tour.js'), import('./static/garden/projects.js')]); END = scene.END;
-  if (!calm) import('lenis').then(({default: Lenis})=>{
-    if (flat) return;
-    lenis = new Lenis({ lerp: .085, smoothWheel: true, wheelMultiplier: 1 });
-    if (document.querySelector('dialog[open]')) lenis.stop();
-  }).catch(()=>{});
-  let open;
-  const g = await scene.start($('#c'), ui, t => { lenis?.raf(t); chrome(); }, i=>open(i));
-  open = projectPanel(g.select, ()=>{ stopTour(); lenis?.stop(); }, ()=>lenis?.start());
-  live = g; root.classList.add('ready');
-  if (new URLSearchParams(location.search).has('debug')) window.garden = { g, stopY, lenis: () => lenis };
+  if (new URLSearchParams(location.search).get('view') === 'plain') {
+    $('.mode').textContent = 'View in 3D';
+    $('.mode').href = location.pathname;
+    giveUp();
+    if (location.hash === '#career') $('#career').scrollIntoView();
+  } else {
+    if (navigator.connection?.saveData || !document.createElement('canvas').getContext('webgl2')) throw new Error('The live garden is off here, showing the still picture.');
+    const [scene, {projectPanel}] = await Promise.all([import('./static/garden/garden-tour.js'), import('./static/garden/projects.js')]); END = scene.END;
+    if (!calm) import('lenis').then(({default: Lenis})=>{
+      if (flat) return;
+      lenis = new Lenis({ lerp: .085, smoothWheel: true, wheelMultiplier: 1 });
+      if (document.querySelector('dialog[open]')) lenis.stop();
+    }).catch(()=>{});
+    let open;
+    controls = scene.tourControls(scene.BEATS, s => {
+      stopTour();
+      go(stopY(s), Math.min(1.5,.48 + Math.abs(at()-s)*.1));
+    });
+    const g = await scene.start($('#c'), ui, t => { lenis?.raf(t); chrome(); }, i=>open(i), controls.select);
+    open = projectPanel(g.select, ()=>{ stopTour(); lenis?.stop(); }, ()=>lenis?.start());
+    live = g; root.classList.add('ready');
+    if (new URLSearchParams(location.search).has('debug')) window.garden = { g, stopY, lenis: () => lenis };
+  }
 } catch (e) { console.info(e.message); giveUp(); }
 chrome();
 </script>

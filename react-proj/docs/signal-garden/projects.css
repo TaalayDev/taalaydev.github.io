@@ -36,3 +36,72 @@ html.inspecting { overflow:hidden }
  #project-view .description,.captures,.project-links { margin-top:10px }
  .captures img { height:112px }
 }
+
+/* Tour navigation */
+.chapters,.timeline,.flat .stories,html:not(.js) .mode { display:none }
+.ready .scrolled .chapters {
+  display:flex; align-items:center; top:max(8px,calc(8*var(--n))); left:50%; transform:translateX(-50%);
+  border-radius:28px; background:#112419e8; color:#f6f6ea; box-shadow:0 3px 18px #10241026;
+}
+.chapters button { min-height:46px; min-width:44px; font-size:20px; border-radius:24px }
+.chapters button:nth-child(2) { font-size:14px; font-weight:650; min-width:96px; padding-bottom:5px }
+.chapters button:hover { color:var(--amber) }
+.chapters progress { position:absolute; left:50%; transform:translateX(-50%); width:76px; bottom:9px; height:3px; border:0; border-radius:4px; background:#ffffff42; appearance:none; overflow:hidden; pointer-events:none }
+.chapters progress::-webkit-progress-bar { background:transparent }
+.chapters progress::-webkit-progress-value { background:var(--amber) }
+.chapters progress::-moz-progress-bar { background:var(--amber) }
+#menu { overflow:auto; padding-block:60px 24px; justify-content:safe center }
+#menu nav a { font-size:clamp(30px,min(6vw,10svh),85px) }
+#menu nav a[aria-current]::after { content:''; display:inline-block; background:var(--amber); width:.24em; height:.24em; border-radius:50%; margin-left:.2em; vertical-align:middle }
+.st button.it { text-align:left; width:100% }
+.st:not(.apps) button.it { min-height:44px }
+.st button.it:is(:hover,:focus-visible) { opacity:1!important; color:white }
+.st:not(.apps) .it em { color:#e3ebda }
+.grow li:not(.done):not(.on) .it { opacity:.9 }
+.st:not(.apps) .it { color:#e1eadb }
+.st:not(.apps) .it b { text-shadow:0 1px 4px #0a190ec9 }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.sample { display:flex; align-items:center; gap:12px; color:#ffbf68; font-weight:620; font-size:14px; padding-top:8px }
+.sample svg { width:68px; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
+.sample .fill { fill:currentColor; stroke:none }
+.on .sample .arrive { animation:assemble .85s ease-out both }
+.on .sample .wrap { animation:reflow 1.5s ease-in-out both }
+.on .sample .packet { animation:request 1.6s ease-in-out both }
+.on .sample .tick { stroke-dasharray:28; animation:check .5s ease-out both }
+.on .sample .later { animation-delay:.45s }
+@keyframes assemble { from { opacity:0; transform:translateY(10px) } }
+@keyframes reflow { 0%,25% { transform:translate(-20px,12px) } }
+@keyframes request { 0% {transform:translate(0,0)} 46% {transform:translate(25px,0)} 54% {transform:translate(25px,12px)} 100% {transform:translate(0,12px)} }
+@keyframes check { from { stroke-dashoffset:28 } to { stroke-dashoffset:0 } }
+@media (max-width:820px),(max-aspect-ratio:4/5) {
+  .ready .scrolled .chapters { top:12px; left:auto; right:74px; transform:none }
+  .timeline { display:flex; justify-content:space-between; margin-bottom:10px; max-width:340px; background:linear-gradient(#fff6,#fff6) center/90% 1px no-repeat }
+  .timeline button { width:44px; height:44px; border-radius:50%; background:#20372b; color:#f6f6ea; font-size:14px; font-weight:620; border:1px solid #ffffff59 }
+  .timeline [aria-pressed=true] { background:var(--amber); color:#112419 }
+  .shortcuts { display:none }
+  .st:not(.apps,.grow) .it { padding:7px 0 }
+  .st .ts { gap:4px; padding-left:6px }
+  #menu nav a { font-size:min(11vw,9svh) }
+}
+@media (max-width:385px) {
+  .ready .scrolled .logo { display:none }
+  .ready .scrolled .chapters { left:20px; right:auto }
+}
+@media (max-height:690px) {
+  .st { max-height:calc(100svh - 178px); overflow-y:auto; scrollbar-width:thin }
+  .st h2 { font-size:26px; margin-bottom:8px }
+  .st:not(.apps) button.it { padding:4px 0 }
+}
+
+.skip-tour { position:fixed; z-index:70; top:8px; left:12px; padding:12px 20px; color:var(--ink); background:var(--mist); border-radius:20px; transform:translateY(-160%) }
+.skip-tour:focus { transform:none }
+.flat :is(.skip-tour,.shortcuts),html:not(.js) .skip-tour { display:none }
+.shortcuts { font-size:14px }
+.shortcuts kbd { padding:4px 7px; border:1px solid #16241a60; border-radius:6px; font:inherit }
+@media (max-height:520px) {
+  .ready .stage { min-height:0 }
+  .st { max-height:calc(100svh - 150px); bottom:78px; overscroll-behavior:contain }
+  .st h2 { font-size:21px }
+  .fin h2 { font-size:30px }
+  .fin p { font-size:15px }
+}

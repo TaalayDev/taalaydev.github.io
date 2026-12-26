@@ -113,7 +113,7 @@ export function companion({pip,eyes,head,sprout,calm,redraw}) {
 }
 
 // Ignore drags and let native scrolling and the HTML controls take precedence.
-export function picking(canvas,camera,pip,pods,friend,open,available) {
+export function picking(canvas,camera,pip,targets,friend,open,available) {
   const ray=new T.Raycaster(), point=new T.Vector2();
   let down=null;
   function hit(e) {
@@ -122,13 +122,17 @@ export function picking(canvas,camera,pip,pods,friend,open,available) {
     ray.setFromCamera(point,camera);
     const meshes=[];
     if (pip.visible) pip.traverseVisible(o=>{if(o.isMesh) meshes.push(o);});
-    pods.forEach((p,i)=>{if (available(i)) p.g.traverseVisible(o=>{if(o.isMesh) meshes.push(o);});});
+    targets.forEach((groups,i)=>{
+      if (available(i)) for (const group of groups) {
+        group.traverseVisible(o=>{if(o.isMesh) meshes.push(o);});
+      }
+    });
     const result=ray.intersectObjects(meshes,false)[0];
     if(!result) return;
     let parent=result.object;
     while(parent) {
       if(parent===pip) return friend.partOf(result.object);
-      const index=pods.findIndex(p=>p.g===parent);
+      const index=targets.findIndex(groups=>groups.includes(parent));
       if(index>=0) return index;
       parent=parent.parent;
     }
