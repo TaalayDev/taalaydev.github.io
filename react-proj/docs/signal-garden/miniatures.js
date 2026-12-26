@@ -20,6 +20,16 @@ function kit(parent, material) {
     parts.push(g);
   }
   const box = (w,h,d,...args) => add(new T.BoxGeometry(w,h,d),...args);
+  // A box with rounded edges, for cushions and upholstery.
+  function soft(w,h,d,r,...args) {
+    const g = new T.BoxGeometry(1,1,1,5,5,5), p = g.attributes.position, n = g.attributes.normal, v = V();
+    for (let i=0;i<p.count;i++) {
+      v.fromBufferAttribute(p,i);
+      const x=Math.sign(v.x)*(w/2-r), y=Math.sign(v.y)*(h/2-r), z=Math.sign(v.z)*(d/2-r);
+      v.normalize(); n.setXYZ(i,v.x,v.y,v.z); p.setXYZ(i,x+v.x*r,y+v.y*r,z+v.z*r);
+    }
+    add(g,...args);
+  }
   const oval = (w,h,d,...args) => add(new T.SphereGeometry(1,10,7).scale(w,h,d),...args);
   const cyl = (top,bottom,h,...args) => add(new T.CylinderGeometry(top,bottom,h,16),...args);
   const gem = (w,h,d,...args) => add(new T.IcosahedronGeometry(1).scale(w,h,d),...args);
@@ -38,7 +48,7 @@ function kit(parent, material) {
     parent.add(mesh);
     return mesh;
   }
-  return {box,oval,cyl,gem,rod,line,finish};
+  return {add,box,soft,oval,cyl,gem,rod,line,finish};
 }
 
 function pot(k,x,y,z,r) {
@@ -175,17 +185,49 @@ paint.onBeforeCompile = shader => {
 paint.customProgramCacheKey = ()=>'miniature-paint';
 const luminous = new T.MeshBasicMaterial({vertexColors:true});
 
+// A round foot that fits the top of the pedestal.
+function foot(k,top=true) {
+  k.add(new T.CylinderGeometry(.66,.68,.06,64),cedar,0,0,0);
+  if(top) k.add(new T.CylinderGeometry(.63,.63,.03,64),brass,0,.042,0);
+}
+
+// s is the side the sofa stands on; it faces the middle of the room.
+function sofa(k,x,z,s,cloth,seat,cushion) {
+  for(const a of [-1,1]) for(const b of [-1,1]) k.cyl(.024,.017,.07,brass,x+a*.15,.215,z+b*.34);
+  k.soft(.42,.15,.84,.04,cloth,x,.315,z);
+  k.soft(.15,.44,.84,.06,cloth,x+s*.15,.49,z);
+  for(const b of [-1,1]) {
+    k.soft(.42,.27,.13,.055,cloth,x,.415,z+b*.375);
+    k.soft(.29,.11,.305,.04,seat,x-s*.055,.43,z+b*.155);
+  }
+  k.soft(.09,.2,.2,.04,cushion,x+s*.045,.575,z-.17,0,0,-s*.25);
+}
+
 function easel(k, group) {
-  k.box(1.35,1.38,.13,cedar,0,.87,-.09);
-  k.box(1.23,1.23,.06,ivory,0,.89,0);
-  k.box(1.6,.1,.42,brass,0,.21,.09);
-  for(const s of [-1,1]) k.rod([s*.54,0,.14],[s*.24,1.64,-.18],.065,cedar);
-  k.rod([0,.05,-.56],[0,1.5,-.18],.07,cedar);
-  const picture=kit(group,paint);
-  const sprite=['...gg..g.','....ggg..','....g....','..rrrrr..','.rwwrrrd.','rwwrrrrrd','rrrrrrrdd','.rrrrddd.','..ddddd..'];
-  const colors={g:sage,r:'#ef4936',d:'#952847',w:'#fffbb7'};
+  foot(k);
+  // Legs, ledge and canvas lean back together, so nothing cuts through the picture.
+  const lean=.2, front=.13, frame=new T.Group();
+  frame.position.set(0,.05,front); frame.rotation.x=-lean; group.add(frame);
+  const f=kit(frame,paint);
+  for(const s of [-1,1]) f.rod([s*.46,0,0],[s*.13,1.8,0],.05,cedar,.042);
+  f.rod([-.385,.42,0],[.385,.42,0],.032,cedar);
+  f.box(.42,.11,.1,cedar,0,1.7,.005);
+  f.box(1.24,1.24,.04,ivory,0,.98,.085);
+  for(const s of [-1,1]) {
+    f.box(.07,1.3,.09,cedar,s*.615,.98,.1);
+    f.box(1.16,.07,.09,cedar,0,.98+s*.615,.1);
+  }
+  f.box(1.36,.06,.2,brass,0,.3,.13);
+  f.box(1.36,.1,.035,brass,0,.32,.232);
+  f.box(.2,.09,.13,brass,0,1.645,.11);
+  f.finish();
+  // The back leg meets the top bar from behind.
+  k.rod([0,.05,-.54],[0,.05+1.66*cos(lean),front-1.66*sin(lean)-.05],.05,cedar,.042);
+  const picture=kit(frame,paint);
+  const sprite=['.....ggg.','....sgg..','..rrsrr..','.rrrrrrr.','rwwrrrrrd','rwrrrrrdd','rrrrrrrdd','.rrrrrdd.','..rr.dd..'];
+  const colors={g:sage,s:cedar,r:'#ef4936',d:'#952847',w:'#fffbb7'};
   sprite.forEach((row,j)=>[...row].forEach((c,i)=>{
-    if(colors[c]) picture.box(.126,.126,.04,colors[c],(i-4)*.13,1.41-j*.13,.056);
+    if(colors[c]) picture.box(.114,.114,.03,colors[c],(i-4)*.12,1.47-j*.12,.115);
   }));
   const pixels=picture.finish();
   return t=>pixels.geometry.setDrawRange(0,36*Math.ceil(pixels.geometry.attributes.position.count/36*Math.min(1,(t%7)/4+.1)));
@@ -272,7 +314,7 @@ function sakura(k,group) {
 
 // Cutaway story rooms face the visitor. Their tiny props stay visible after dusk.
 function room(k,group,i) {
-  const bedroom=i===7, office=i===6, horror=i===5;
+  const lounge=i===7, office=i===6, horror=i===5;
   const wall=['#293044','#365854','#ee94b3','#366279'][i-5];
   k.box(1.46,.12,1.12,cedar,0,.09,0);
   k.box(1.46,1.36,.09,wall,0,.83,-.53);
@@ -294,6 +336,32 @@ function room(k,group,i) {
     const hinge=door.finish(); hinge.position.set(-.4,0,-.17);
     return t=>{hinge.rotation.y=-.74-.66*sin(.89*t); stare.visible=t%4>.18;};
   }
+  if(!office) k.box(.64,.65,.05,ink,lounge?.03:-.16,1.06,-.47);
+  if(lounge) {
+    for(const x of [-.115,.175]) for(const y of [.92,1.2]) k.box(.26,.25,.038,'#fee0bf',x,y,-.43);
+    k.add(new T.CylinderGeometry(1,1,.014,48).scale(.33,1,.44),'#ffd9e2',.035,.189,.05);
+    sofa(k,-.43,.05,-1,'#bd4b7a','#d9668f',ivory);
+    sofa(k,.5,.05,1,'#bd4b7a','#d9668f','#ffcedd');
+    // Round table with two cups and a candle between the sofas.
+    k.add(new T.CylinderGeometry(.18,.17,.034,40),ivory,.035,.43,.05);
+    k.cyl(.026,.03,.22,brass,.035,.305,.05);
+    k.cyl(.09,.105,.022,brass,.035,.206,.05);
+    for(const [x,z] of [[-.065,.09],[.135,.09]]) {
+      k.cyl(.05,.05,.008,'#ffcedd',x,.451,z);
+      k.cyl(.034,.024,.05,'#ee94b3',x,.478,z);
+      k.cyl(.028,.028,.004,'#6b3a2c',x,.504,z);
+    }
+    k.cyl(.02,.02,.08,'#fff6e2',.035,.487,-.04);
+    const candle=kit(group,luminous); candle.oval(.012,.027,.012,'#ffcf6f',0,.022,0);
+    const flame=candle.finish(); flame.position.set(.035,.53,-.04);
+    const heart=kit(group,luminous);
+    for(const s of [-1,1]) heart.oval(.082,.147,.058,'#ff325a',s*.06,0,0,0,0,-s*.65);
+    const shape=heart.finish(); shape.position.set(.035,.86,.05);
+    return t=>{
+      shape.scale.setScalar(.8+.1*sin(t*4)); shape.position.y=.86+.025*sin(t*1.3);
+      flame.scale.set(1,1+.16*sin(t*9)+.1*sin(t*23),1);
+    };
+  }
   const lit=kit(group,luminous);
   const lx=office?-.43:.46,ly=office?1.04:.94;
   k.cyl(.021,.036,ly-.25,brass,lx,ly/2+.08,.05);
@@ -310,25 +378,23 @@ function room(k,group,i) {
     k.box(.39,.48,.06,ink,-.09,.69,.51);
     return t=>lamp.visible=sin(t*22)>.5 || sin(t*1.95)<.88;
   }
-  k.box(.64,.65,.05,ink,-.16,1.06,-.47);
-  for(const x of [-.305,-.015]) for(const y of [.92,1.2]) k.box(.26,.25,.038,bedroom?'#fee0bf':'#7289bb',x,y,-.43);
-  if(bedroom) {
-    k.box(.89,.29,.99,ivory,-.18,.34,.02);
-    k.box(.93,.19,.71,'#bd4b7a',-.18,.46,.163);
-    k.oval(.31,.101,.16,'#ffcedd',-.18,.54,-.286);
-    k.box(.3,.39,.32,clay,.467,.373,.047);
-    const heart=kit(group,luminous);
-    for(const s of [-1,1]) heart.oval(.082,.147,.058,'#ff325a',s*.06,0,0,0,0,-s*.65);
-    const shape=heart.finish(); shape.position.set(-.14,.85,.26);
-    return t=>shape.scale.setScalar(.95+.12*sin(t*4));
+  for(const x of [-.305,-.015]) for(const y of [.92,1.2]) k.box(.26,.25,.038,'#7289bb',x,y,-.43);
+  // A round table with one sealed letter waiting on it.
+  k.add(new T.CylinderGeometry(.42,.4,.05,48),cedar,-.12,.56,.08);
+  k.cyl(.045,.06,.36,brass,-.12,.36,.08);
+  k.add(new T.CylinderGeometry(.18,.2,.03,32),brass,-.12,.196,.08);
+  const desk=new T.Group(), note=kit(desk,paint);
+  desk.position.set(-.12,.585,.1); desk.rotation.y=.2; group.add(desk);
+  note.box(.5,.022,.33,ivory,0,.011,0);
+  const flap=new T.BufferGeometry();
+  flap.setAttribute('position',new T.Float32BufferAttribute([-.25,.024,-.165, 0,.03,.05, .25,.024,-.165],3));
+  flap.computeVertexNormals(); note.add(flap,'#f3cf97',0,0,0);
+  for(const s of [-1,1]) {
+    note.rod([s*.25,.024,-.165],[0,.03,.05],.005,'#a9764f');
+    note.rod([s*.25,.022,.165],[s*.075,.024,.0],.0035,'#cfa577');
   }
-  k.box(.94,.31,.39,sage,-.13,.347,-.14);
-  k.box(.94,.36,.14,'#427968',-.13,.528,-.304);
-  for(const x of [-.54,.28]) k.box(.16,.19,.44,sage,x,.506,-.12);
-  k.oval(.17,.143,.075,brass,-.32,.57,-.16);
-  k.cyl(.31,.31,.045,cedar,-.05,.41,.31);
-  k.cyl(.04,.087,.23,brass,-.05,.29,.31);
-  k.cyl(.067,.055,.113,ivory,-.14,.489,.31);
+  note.add(new T.CylinderGeometry(.043,.047,.018,24),'#c22f3f',0,.037,.04);
+  note.finish();
   const drops=kit(group,luminous);
   for(let j=0;j<17;j++) drops.rod([0,.04,0],[.008,0,0],.006,'#b5dfff');
   const rain=drops.finish(), pos=rain.geometry.attributes.position, orig=pos.array.slice();
@@ -343,8 +409,11 @@ function room(k,group,i) {
 
 export function miniature(i) {
   const group=new T.Group(), k=kit(group,paint);
-  k.cyl(.91,.86,.095,ink,0,.016,0);
-  k.cyl(.92,.92,.027,brass,0,.058,0);
+  if (i>6) foot(k,false);
+  else if (i) { // the easel brings its own foot
+    k.cyl(.91,.86,.095,ink,0,.016,0);
+    k.cyl(.92,.92,.027,brass,0,.058,0);
+  }
   const animate=([easel,castle,brush,galaxy,sakura][i] || room)(k,group,i);
   k.finish();
   return {group,animate};

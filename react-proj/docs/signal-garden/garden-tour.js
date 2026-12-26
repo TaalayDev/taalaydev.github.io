@@ -286,8 +286,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
   const wavePose = new THREE.Quaternion();
   function reach(A) {
-    const T = A.t.clone().add(off), d = T.sub(A.S), stretch = 1 + (A.s<0 ? pose.adjust*2.45 : 0) + pose.show*.68, la = A.a.length()*stretch, lb = A.b.length()*stretch, L = clamp(d.length(), .16, (la + lb) * .985); d.normalize();
-    A.f.position.setLength(la); A.w.position.setLength(lb);
+    const T = A.t.clone().add(off), d = T.sub(A.S), la = A.a.length(), lb = A.b.length(), L = clamp(d.length(), .16, (la + lb) * .985); d.normalize();
     const pole = V(A.s * .55, -.6, -.75), n = pole.addScaledVector(d, -pole.dot(d)).normalize(), x = (la * la - lb * lb + L * L) / (2 * L), y = Math.sqrt(Math.max(0, la * la - x * x));
     const e = d.clone().multiplyScalar(x).addScaledVector(n, y), f = d.clone().multiplyScalar(L).sub(e), nz = v => v.clone().normalize();
     qa.setFromUnitVectors(nz(A.a), nz(e)).multiply(A.qu); A.u.quaternion.copy(A.qp).multiply(qa);
@@ -325,11 +324,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   };
   const stems = ['L','R'].map(s=>{
     const at=['upper_', 'fore_', 'wrist_'].map(k=>J(k+s));
-    return limb((...points)=>{
-      points.forEach((v,i)=>pip.worldToLocal(at[i].getWorldPosition(v)));
-      // Keep the elbow outside the helmet when the telescoping arm tends the sprout.
-      if (s==='R' && pose.adjust>.001) points[1].lerp(V(-.74,1.64,.14),pose.adjust);
-    },.070,.014,.049,true);
+    return limb((...points)=>points.forEach((v,i)=>pip.worldToLocal(at[i].getWorldPosition(v))),.070,.014,.049,true);
   });
 
   /* ───────── walking: a foot stays where it is planted while the body passes over it ───────── */
@@ -468,7 +463,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     friend.step(dt,t,s,go,hello,S.mx,S.my,detail.open);
     pip.visible=zoom<.42;
     if (pod) want = toCam + wrap(Math.atan2(pod.x - S.x, pod.z - S.z) - toCam) * .34;
-    if (hello || pose.show>.01) want = toCam;
+    if (hello || pose.show>.01 || pose.adjust>.01) want = toCam;
     if (go > .35 && v > .1) want = Math.atan2(vx, vz); S.yaw += wrap(want - S.yaw) * (1 - Math.exp(-5.5 * dt));
     S.lift = damp(S.lift, go, 6, dt); const base = walk(dt, vx, vz, v), fwd = clamp((vx * Math.sin(S.yaw) + vz * Math.cos(S.yaw)) / 3, -1, 1), sway = clamp(wrap(want - S.yaw), -1, 1);
     S.fw = damp(S.fw, fwd, 4, dt); S.sw = damp(S.sw, sway, 4, dt); pip.position.set(S.x, S.py-.41*pose.sit+.042*pose.startle, S.z+.335*pose.sit); pip.rotation.set(0, S.yaw, 0);
@@ -483,13 +478,12 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     const see = hello ? tmp.copy(camera.position) : pod && (u < .42 || (u > .7 && u < .85)) ? tmp.copy(pod) : s > 18.3 && Math.sin(t * .6) > .1 ? tmp.set(-3, 14, -60) : tmp.copy(camera.position);
     const local = pip.worldToLocal(see.clone()).sub(V(0, 1.65, 0)), hy = clamp(Math.atan2(local.x, local.z), -1.05, 1.05) * (1 - go * .75), hp = clamp(-Math.atan2(local.y, Math.hypot(local.x, local.z)), -.42, .3);
     const follow = (1-pose.show)*(1-pose.sleep);
-    S.hy = damp(S.hy, (hy+pose.lookX*.43+pose.inspect*.48)*follow, 5, dt);
-    S.hp = damp(S.hp, (hp+pose.lookY*.37+pose.inspect*.52+pose.adjust*.18)*follow+.36*pose.sleep, 5, dt);
-     headJ.quaternion.setFromEuler(new THREE.Euler(S.hp, S.hy, Math.sin(t * .9) * .025 + S.hy * -.06 + pose.adjust*.44, 'YXZ')).multiply(headQ);
+    S.hy = damp(S.hy, (hy+pose.lookX*.43+pose.inspect*.48)*follow*(1-pose.adjust*.85), 5, dt);
+    S.hp = damp(S.hp, (hp+pose.lookY*.37+pose.inspect*.52+pose.adjust*.06)*follow+.36*pose.sleep, 5, dt);
+     headJ.quaternion.setFromEuler(new THREE.Euler(S.hp, S.hy, Math.sin(t * .9) * .025 + S.hy * -.06 + pose.adjust*.24, 'YXZ')).multiply(headQ);
     const bl = (t % 4.3) < .12 || (t % 4.3 > .3 && t % 4.3 < .4 && t % 13 < 5) ? .08 : 1.02; eyes.forEach(e => e.scale.y = damp(e.scale.y, bl, 38, dt)); sprout.rotation.z = Math.sin(t * 1.5) * .06 + pose.adjust*.26*Math.cos(7*t) + S.lift * -.05; sprout.rotation.x = -S.lift * .3; needle.quaternion.copy(needleQ).multiply(q.setFromAxisAngle(Z, Math.sin(t * .8) * .18 - S.lift * .8));
 
     pip.updateMatrixWorld(true);
-    const bud=pip.worldToLocal(sprout.getWorldPosition(V()));
     /* arms */
     for (const A of arms) {
       const T = V(A.s * .335, .985, .05), D = V(A.s * .05, -.75, .6);
@@ -509,8 +503,9 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
         T.lerp(V(A.s*.33,1,.10),rest); D.lerp(V(A.s*.09,-.54,.87),rest);
       }
       if (A.s<0 && pose.adjust>.001) {
-        const aim=V(.91,.27,-.25).normalize();
-        T.lerp(bud.clone().addScaledVector(aim,-.18),pose.adjust); D.lerp(aim,pose.adjust);
+        // The head leans down to the hand; the fingers rub the helmet just in front of the ear.
+        const rub=Math.sin(t*13);
+        T.lerp(V(-.41,1.355+rub*.012,.2),pose.adjust); D.lerp(V(-.05+rub*.14,1,-.03),pose.adjust);
       }
       if (pose.show>.001) {
         T.lerp(A.s>0?V(.53,1.18,.26):V(-.31,1.15,.23),pose.show);
@@ -531,7 +526,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
       p.a=damp(p.a,+on,on?4:5,dt);
       const a=ease(p.a)*(1-zoom);
       p.g.visible=Math.abs(p.g.position.z-camera.position.z)<18 && (zoom<.68 || selected);
-      p.tile.position.set(Math.sin(p.yaw)*.12*a,.78+.083*a,Math.cos(p.yaw)*.12*a);
+      const lift=i===0||i>6?0:a; p.tile.position.set(Math.sin(p.yaw)*.12*lift,.78+.083*lift,Math.cos(p.yaw)*.12*lift); // Picell and the last two rooms stay seated on their pedestals
       p.tile.scale.setScalar(.266+.061*a+.064*zoom);
       p.tile.rotation.y=p.yaw+Math.sin(t*.9)*.1*a;
       p.animate(calm?2.95:t);
