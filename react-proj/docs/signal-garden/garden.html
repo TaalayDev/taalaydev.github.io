@@ -42,10 +42,25 @@ html.lenis,html.lenis body{height:auto} .lenis.lenis-smooth{scroll-behavior:auto
 .hello{left:calc(191*var(--n));bottom:calc(21*var(--n));width:max(44px,calc(52*var(--n)));height:max(44px,calc(52*var(--n)));border-radius:50%;background:rgba(233,237,228,.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:grid;place-items:center}
 .fin-on .hello{transform:translateX(calc(-138*var(--n)))}
 .hello svg{width:56%} .hello:hover svg{transform:rotate(-10deg) scale(1.08)} .hello svg{transition:transform .4s var(--out)}
-.next{left:50%;bottom:calc(27*var(--n));transform:translateX(-50%);display:flex;align-items:center;gap:14px;font-weight:600;font-size:15px}
-.key{min-height:44px;padding:0 calc(30*var(--n));border-radius:8px;background:#0d150c;color:var(--mist);box-shadow:0 4px 0 #050805,0 0 0 1px rgba(233,237,228,.16),0 10px 18px rgba(0,0,0,.25);transition:transform .12s,box-shadow .12s;font-weight:620}
-.key:hover{background:#1c291a} .key.hit,.key:active{transform:translateY(4px);box-shadow:0 0 0 #050805,0 0 0 1px rgba(233,237,228,.16)}
-.next span{position:absolute;left:calc(100% + 14px);white-space:nowrap;font-size:14px;font-weight:500;color:var(--mist);opacity:.86}
+.next{left:50%;bottom:calc(22*var(--n));transform:translateX(-50%)}
+.scroll-cue{display:flex;align-items:center;gap:11px;min-height:48px;padding:0 19px;border-radius:99px;background:#102016da;color:#fffef4;box-shadow:inset 0 0 0 1px #ffffff38;font-size:15px;font-weight:620;white-space:nowrap;transition:background .2s,scale .2s}
+.scroll-cue:hover{background:#152e20}
+.scroll-cue:active,.scroll-cue.hit{scale:.96}
+.scroll-cue svg{color:var(--amber);width:18px;height:24px}
+.scroll-cue .wheel{animation:wheel 1.9s ease-in-out infinite}
+.scroll-cue .arrow{animation:hint 1.9s ease-in-out infinite}
+.scroll-cue :is(.swipe,.restart){display:none}
+@keyframes wheel{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}75%{opacity:.3}}
+@keyframes hint{0%,65%,100%{translate:0 0}35%{translate:0 3px}}
+@media (pointer:coarse){
+  .scroll-cue .scroll{display:none}
+  .scroll-cue .swipe{display:inline}
+  .scroll-cue .arrow{rotate:180deg;animation-name:swipe}
+  @keyframes swipe{0%,65%,100%{translate:0 0}35%{translate:0 -4px}}
+}
+.fin-on .scroll-cue :is(.scroll,.swipe){display:none}
+.fin-on .scroll-cue .restart{display:inline}
+.fin-on .scroll-cue .arrow{rotate:180deg;animation:none}
 .gh{right:calc(118*var(--n));bottom:calc(25*var(--n));min-height:44px;display:flex;align-items:center;gap:7px;font-weight:600;font-size:15px;background:linear-gradient(currentColor,currentColor) 0 calc(100% - 9px)/0 1.5px no-repeat;transition:background-size .45s var(--out)} .gh:hover{background-size:100% 1.5px}
 .dial{right:calc(53*var(--n));bottom:calc(35*var(--n));width:44px;height:25px;overflow:visible}
 .at-end .dock{opacity:0;visibility:hidden;transform:translateY(20px)}
@@ -109,9 +124,9 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
 
 @media (max-width:820px),(max-aspect-ratio:4/5){
   :root{--u:calc(var(--vw)/390);--n:calc(var(--vw)/390);--side:20px} @media (min-width:600px){:root{--u:1.35px;--n:1.2px}}
-  .where,.tour,.see,.hello,.gh,.dial,.next span,.copy.two,.shade.fog{display:none}
+  .where,.tour,.see,.hello,.gh,.dial,.copy.two,.shade.fog{display:none}
   .nav{height:66px} .burger,.x,dialog .x{right:20px;top:12px;width:46px;height:46px} .logo{left:20px;top:13px;font-size:25px}
-  .dock{height:84px} .mail{left:20px;bottom:18px} .pill,.pill.main{min-height:48px;padding:0 22px;font-size:16px} .pill .d{width:30px;height:30px} .next{left:auto;right:20px;bottom:20px;transform:none} .key{padding:0 22px;font-size:16px}
+  .dock{height:84px} .mail{left:20px;bottom:18px} .pill,.pill.main{min-height:48px;padding:0 22px;font-size:16px} .pill .d{width:30px;height:30px} .next{left:auto;right:20px;bottom:18px;transform:none} .scroll-cue{gap:7px;padding:0 14px;font-size:14px}
   .fin-on .next{opacity:1}
   h1{top:62px;flex-wrap:wrap;width:auto;right:0;font-size:min(calc(84*var(--u)),12.5svh);line-height:.9} h1 .brk{flex-basis:100%;height:0} h1 .sprout{flex:none;margin-left:0;transform:translateY(.2em)}
   .copy{top:auto;bottom:100px;color:var(--mist);font-size:20px}
@@ -247,7 +262,15 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
 <div class="dock">
   <a class="pill main mail" href="mailto:a.u.taalay@gmail.com">Email me</a>
   <button class="hello" type="button" aria-label="Say hello to Pip"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 7V4.500M14 4.500c0-1.800-1.400-2.700-3.600-2.700 0 1.900 1.400 2.700 3.600 2.700Zm0 0c0-1.800 1.400-2.900 3.600-2.900 0 2-1.400 2.900-3.600 2.900Z" fill="#8fc05a" stroke="#8fc05a" stroke-width=".8"/><rect x="1.500" y="12" width="5" height="8.500" rx="2.200" fill="#9db884"/><rect x="21.500" y="12" width="5" height="8.500" rx="2.200" fill="#9db884"/><rect x="11.800" y="5.800" width="4.400" height="4" rx="1.400" fill="#eef0ea"/><ellipse cx="14" cy="16.200" rx="10.600" ry="9.300" fill="#eef0ea"/><rect x="6" y="10.600" width="16" height="11.400" rx="5.400" fill="#0b2a26"/><path d="M11 14.500v2.600M17 14.500v2.600" stroke="#ffc766" stroke-width="1.700" stroke-linecap="round"/><path d="M12.700 19.200q1.300.9 2.600 0" stroke="#ffc766" stroke-width="1" stroke-linecap="round" fill="none"/></svg></button>
-  <div class="next"><button class="key" type="button">Next stop</button><span>or press Space</span></div>
+  <div class="next">
+    <button class="scroll-cue" type="button" aria-keyshortcuts="Space">
+      <svg class="scroll" aria-hidden="true" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <rect x="1.5" y="1" width="15" height="22" rx="7.5"/><path class="wheel" d="M9 6v3" stroke-width="2.5"/>
+      </svg>
+      <span class="scroll">Scroll down</span><span class="swipe">Swipe up</span><span class="restart">Back to start</span>
+      <svg class="arrow" aria-hidden="true" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v15m-6-6 6 6 6-6"/></svg>
+    </button>
+  </div>
   <a class="gh" href="https://github.com/TaalayDev">GitHub <span aria-hidden="true">↗</span></a>
   <svg class="dial" viewBox="0 0 44 25" aria-hidden="true"><path d="M3 23a19 19 0 0 1 38 0" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/><g id="orb"><circle r="5.5" fill="#ffab3d"/><circle id="bite" cx="9" cy="-3" r="5" fill="#141d12" opacity="0"/></g></svg>
 </div>
@@ -271,7 +294,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, narrow = ma
 const story = $('#story'), hero = $('.hero'), h1 = $('h1'), fin = $('.fin'), sts = $$('[data-st]'), items = $$('.st li'), shade = { l: $('.shade.l'), r: $('.shade.r'), fog: $('.shade.fog') };
 const STATIONS = [[1.75, 2.05, 5.35, 5.65], [5.95, 6.25, 8.95, 9.25], [9.95, 10.25, 13.45, 13.75], [14.45, 14.75, 17.3, 17.6]], STOPS = [0, 2.4, 5.15, 6.5, 10.5, 15, 19.4];
 const win = (s, [a, b, c, d]) => ease((s - a) / (b - a)) * (1 - ease((s - c) / (d - c)));
-let controls, END = 19.4, lenis = null, live = null, on = -1, now = 0, ended = false;
+let controls, END = 19.4, lenis = null, live = null, on = -1, now = 0;
 
 /* sizes */
 const fit = () => {
@@ -286,7 +309,7 @@ function ui(s, beat) {
   controls?.update(s,beat);
   now = s; const phone = narrow.matches;
   const h = 1 - ease((s - .4) / .5), f = ease((s - 18.25) / .45); seen(hero, h); h1.style.transform = `translateY(${-s * .4 * innerHeight * .94}px)`;
-  seen(fin, f); fin.style.transform = `translateY(${(1 - f) * 34}px)`; if (body.classList.toggle('fin-on', f > .5) !== ended) { ended = !ended; $('.key').textContent = ended ? 'Back to start' : 'Next stop'; }
+  seen(fin, f); fin.style.transform = `translateY(${(1 - f) * 34}px)`; body.classList.toggle('fin-on', f > .5);
   const w = STATIONS.map((k, i) => { const o = win(s, k), y = (s < k[1] ? 1 : -1) * (1 - o) * 30; seen(sts[i], o); sts[i].style.transform = `translateY(${phone ? y + 'px' : 'calc(-50% + ' + y + 'px)'})`; return o; });
   shade.l.style.opacity = Math.max(w[0], w[1], w[3], phone ? f : 0); shade.r.style.opacity = w[2]; shade.fog.style.opacity = h;
   const a = Math.PI * (1 - clamp(s / END)), moon = ease((s - 17.2) / .6); $('#orb').setAttribute('transform', `translate(${22 + 19 * Math.cos(a)} ${23 - 19 * Math.sin(a)})`);
@@ -325,10 +348,10 @@ function go(y, d) {
 const stopY = s => story.offsetTop + s / END * span(), topOf = el => el.getBoundingClientRect().top + scrollY;
 function hop(dir) {
   const pts = STOPS.map(stopY), y = scrollY, tol = innerHeight * .12;
-  const t = dir > 0 ? pts.find(p => p > y + tol) ?? 0 : pts.findLast(p => p < y - tol) ?? 0;
-  const k = $('.key'); k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 140); go(t);
+  const t = dir > 0 && y > stopY(18) && body.classList.contains('fin-on') ? 0 : dir > 0 ? pts.find(p => p > y + tol) ?? 0 : pts.findLast(p => p < y - tol) ?? 0;
+  const k = $('.scroll-cue'); k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 140); go(t);
 }
-$('.key').onclick = () => hop(1);
+$('.scroll-cue').onclick = () => hop(1);
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   if (controls && !e.altKey && !e.ctrlKey && !e.metaKey && ['ArrowLeft','ArrowRight'].includes(e.key) && !e.target.closest?.('input,textarea,select,[contenteditable]')) {
