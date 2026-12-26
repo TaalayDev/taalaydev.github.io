@@ -407,7 +407,7 @@ function groundCover(kind, rnd) {
   return t.finish();
 }
 
-function plant(scene, uniforms, small, rnd, dockZ, ground) {
+function plant(scene, uniforms, small, rnd, dockZ, ground, foliage) {
   const groups = new Map();
   function place(kind,x,y,z,h,shade = 1, width = 1) {
     if (!groups.has(kind)) groups.set(kind, []);
@@ -507,6 +507,7 @@ function plant(scene, uniforms, small, rnd, dockZ, ground) {
         mesh.setColorAt(i,shade>2 ? color(shade) : color('#ffffff').multiplyScalar(shade));
       });
       if (woody || ['forest','stone','reed'].includes(kind)) mesh.layers.enable(1);
+      foliage?.add(mesh, wind);
       scene.add(mesh);
     }
   }
@@ -519,7 +520,7 @@ function distantPine() {
   return t.finish();
 }
 
-export function buildAlps(scene, sky, small) {
+export function buildAlps(scene, sky, small, foliage) {
   let seed = 7541;
   const rnd = () => (seed = seed*16807%2147483647)/2147483647;
   const uniforms = { ...sky, lightDir: {value:vec()}, sunlight: {value:color('#ffffff')},
@@ -547,7 +548,7 @@ export function buildAlps(scene, sky, small) {
   dock.position.set(9.55,WATER,dockZ);
   dock.layers.enable(1);
   scene.add(dock);
-  plant(scene,uniforms,small,rnd,dockZ,ground);
+  plant(scene,uniforms,small,rnd,dockZ,ground,foliage);
   const reflect = addLake(scene,uniforms,small);
   return (renderer,camera,dome,sun,s) => {
     uniforms.lightDir.value.subVectors(sun.position,sun.target.position).normalize();

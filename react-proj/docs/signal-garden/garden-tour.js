@@ -1,3 +1,4 @@
+import { mobileFoliage } from './mobile-foliage.js';
 import { skyMaterial, wildlife } from './atmosphere.js';
 import { furnish, miniature } from './miniatures.js';
 import { companion, picking } from './pip-behavior.js';
@@ -103,6 +104,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   const lin = (r, g, b) => new THREE.Color().setRGB(r, g, b);
   const leafy = (color, sway = .05, rough = .55) => {
     const m = std(color, rough, { side: THREE.DoubleSide });
+    m.userData.sway = sway;
     m.customProgramCacheKey = () => 'leaf' + sway; // each wind strength is its own shader
     m.onBeforeCompile = s => {
       s.uniforms.uT = time; s.uniforms.uS = sunK;
@@ -167,7 +169,8 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   const pane = node('g_glass'); pane.material = glass('.025', '.22'); pane.castShadow = pane.receiveShadow = false; scene.add(pane);
   const skyU = { orb: { value: V() }, overcast: { value: 0 }, z: { value: new THREE.Color() }, m: { value: new THREE.Color() }, h: { value: new THREE.Color() }, g: { value: new THREE.Color() }, n: { value: 0 }, uT: time };
   const waterPlants = furnish(scene, time, skyU.n, small);
-  const updateAlps = buildAlps(scene, skyU, small);
+  const foliage = small ? mobileFoliage() : null;
+  const updateAlps = buildAlps(scene, skyU, small, foliage);
 
   const ray = new THREE.Raycaster(), beds = scene.getObjectByName('g_beds'), ground = (x, z) => { beds.updateMatrixWorld(true); ray.set(V(x, 4, z), V(0, -1, 0)); return ray.intersectObject(beds, true)[0]?.point.y ?? 0; };
   const clear = [[...TREE, .62], [1.75, -2.85, .62], ...APPS.map(a => [a[1], a[2], .34]), ...[-1.2, -.8, -.4, 0, .4, .8, 1.2].map(k => [RACK[0] + k * .97, RACK[1] - k * .25, .3])];
@@ -191,7 +194,11 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
           im.setMatrixAt(i, mat4.compose(V(p[0], p[1], p[2]), q, V(p[4], p[4], p[4]).multiplyScalar(grow)));
           im.setColorAt(i, part.material === M['SG Petal'] ? tint[i][1] : col.setScalar(tint[i][0]));
         });
-        im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = /fern|hosta/.test(k) && !small; scene.add(im);
+        im.receiveShadow = true;
+        im.castShadow = /fern|hosta/.test(k) && !small;
+        if (foliage) foliage.add(im);
+        else im.computeBoundingSphere();
+        scene.add(im);
       }
     }
   }
@@ -540,6 +547,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     if (!draw) return;
     animateWildlife(t,n);
     waterPlants();
+    foliage?.update(camera);
     updateAlps(renderer, camera, dome, sun, s);
     if (bloom) bloom.strength = .16 + n * .22;
     composer ? composer.render(dt) : renderer.render(scene, camera);
@@ -551,11 +559,34 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   const loop = now => {
     tick(now);
     if (calm) { // still views: draw once per change, with a short fade
-      const g = still(); if (run && g !== shown) { shown = g; for (let i = 0; i < 3; i++) step(10, 0); canvas.animate([{ opacity: .35 }, { opacity: 1 }], 260); }
+      const g = still(); if (run && g !== shown) { shown = g; for (let i = 0; i < 3; i++) step(10, 0, i === 2); canvas.animate([{ opacity: .35 }, { opacity: 1 }], 260); }
       return requestAnimationFrame(loop);
     }
-    if (run) { renderer.info.reset(); const dt = Math.min(.05, (now - last) / 1000); frames++; slow = slow * .95 + (now - last) * .05; if (frames > 90 && slow > 20 && dpr > .85) { dpr = Math.max(.85, dpr * .82); frames = 0; size(); }
-      else if (frames > 240 && slow < 17.5 && dpr < top && lifts < 2) { dpr = Math.min(top, dpr * 1.18); lifts++; frames = 0; size(); } last = now; step(dt, now / 1000); } requestAnimationFrame(loop); };
+    if (run) {
+      renderer.info.reset();
+      const elapsed = now - last;
+      last = now;
+      // Limit the impact of tab resumes and loading stalls. Scale down sooner on phones
+      // that consistently miss the 30 fps budget, keeping the same ceiling.
+      if (elapsed > 0) {
+        frames++;
+        slow += (Math.min(elapsed, 100) - slow) * .05;
+        const fastDrop = small && slow > 33.3;
+        if (frames > (fastDrop ? 30 : 90) && slow > 20 && dpr > .85) {
+          dpr = Math.max(.85, dpr * .82);
+          frames = 0;
+          size();
+        } else if (frames > 240 && slow < 17.5 && dpr < top && lifts < 2) {
+          dpr = Math.min(top, dpr * 1.18);
+          lifts++;
+          frames = 0;
+          size();
+        }
+      }
+      step(clamp(elapsed / 1000, 0, .05), now / 1000);
+    }
+    requestAnimationFrame(loop);
+  };
   new IntersectionObserver(e => { run = e[0].isIntersecting; last = performance.now(); }).observe(canvas);
   { // a stitched leaf on Pip's back, for the far side of the orbit
     pip.updateMatrixWorld(true); const o = pip.localToWorld(V(0, 1.13, -1.2)), d = V(0, 0, 1).transformDirection(pip.matrixWorld), hit = new THREE.Raycaster(o, d).intersectObject(chest, true)[0];
