@@ -14,7 +14,7 @@ const examples = [
 ];
 
 export function tourControls(beats, navigate) {
-  const rows = [...document.querySelectorAll('.st li')].slice(0,11);
+  const rows = [...document.querySelectorAll('.st li')].slice(0,13);
   const timeline = document.querySelector('.timeline');
   const dots = [];
   const stops = beats.map(b => b.b - .11);
@@ -22,7 +22,7 @@ export function tourControls(beats, navigate) {
   rows.forEach((row,i) => {
     const button = row.querySelector('button');
     button.onclick = () => select(i);
-    if (i < 6) {
+    if (i < 8) {
       const dot = document.createElement('button');
       dot.type = 'button';
       dot.setAttribute('aria-label', button.querySelector('b').firstChild.textContent + ', ' + button.querySelector('em').textContent);
@@ -31,7 +31,7 @@ export function tourControls(beats, navigate) {
       timeline.append(dot);
       dots.push(dot);
     } else {
-      const [title,description,art] = examples[i-6];
+      const [title,description,art] = examples[i-8];
       const sample = document.createElement('span');
       sample.className = 'sample';
       sample.innerHTML = `<svg viewBox="0 0 84 52" aria-hidden="true">${art}</svg><span>${t(title)}<span class="sr">${t(description)}</span></span>`;
@@ -41,7 +41,7 @@ export function tourControls(beats, navigate) {
 
   const chapters = ['Welcome','Journey','Tech stack','Projects','Stories','Contact'].map(name => t(name));
   const starts = [0,1.75,5.95,9.95,14.45,18.25];
-  const targets = [0,stops[0],stops[6],stops[11],stops[16],19.4];
+  const targets = [0,stops[0],stops[8],stops[13],stops[18],19.4];
   const nav = document.querySelector('.chapters');
   const [back,current,next] = nav.querySelectorAll('button');
   const progress = nav.querySelector('progress');

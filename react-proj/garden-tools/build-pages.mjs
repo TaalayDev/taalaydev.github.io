@@ -36,7 +36,7 @@ const cards = [...base.matchAll(/<li><a href="([^"]+)" class="card">[\s\S]*?<b>(
 if (cards.length !== slugs.length) throw new Error(`Found ${cards.length} project cards, expected ${slugs.length}`);
 
 /* ── translation ── */
-const missing = new Set(), same = /^(Taalay(Dev)?|[TalyDev]|GitHub|LinkedIn|Telegram|RU|EN|English|Русский|Android|Flutter|Dart|Swift|iOS, macOS|Java, Kotlin, Jetpack Compose|JavaScript, React, Vue|PHP, Laravel|Oracle Digital|ItAdis|Peacky Group|a\.u\.taalay@gmail\.com|© \d+ Taalay)$/;
+const missing = new Set(), same = /^(Taalay(Dev)?|[TalyDev]|GitHub|LinkedIn|Telegram|RU|EN|English|Русский|Android|Flutter|Dart|Swift|iOS, macOS|Java, Kotlin, Jetpack Compose|JavaScript, React, Vue|PHP, Laravel|Oracle Digital|ItAdis|Peaky Group|C Innovation LLC|a\.u\.taalay@gmail\.com|© \d+ Taalay)$/;
 const names = new Set(cards.map(c => c.name));
 function translate(html) {
   const say = raw => {

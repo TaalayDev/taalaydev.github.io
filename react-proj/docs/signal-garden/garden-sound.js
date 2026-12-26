@@ -160,8 +160,8 @@ export function gardenSound() {
     lastBeat = beat;
     if (!enabled || context.currentTime-lastCue<.32) return;
     lastCue = context.currentTime;
-    if (beat<6) play('leaves',focus,.5,.85+.04*beat);
-    else if (beat<11) play('step',focus,.52,1.45+.1*(beat-6));
+    if (beat<8) play('leaves',focus,.5,.85+.04*beat);
+    else if (beat<13) play('step',focus,.52,1.45+.1*(beat-8));
     else play('step',focus,.35,1.15);
   }
   function foot(position,side) {

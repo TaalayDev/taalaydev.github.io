@@ -25,11 +25,11 @@ const small = Math.min(innerWidth, innerHeight) < 700;
 export const END = 19.4;
 const run = (kind, n, from, len) => Array.from({ length: n }, (_, i) => ({ kind, i, a: from + i * len, b: from + (i + 1) * len }));
 export const BEATS = [ // what Pip shows, in order; the page's lists use the same numbering
-  ...run('job', 6, 2.1, .5), ...run('tool', 5, 6.25, .54),
+  ...run('job', 8, 2.1, .4), ...run('tool', 5, 6.25, .54),
   ...run('app', 5, 10.25, .65), ...run('app', 4, 14.75, .65).map(b => ({ ...b, i: b.i + 5 })),
 ];
-BEATS[5].b = 5.4;
-const YEARS = ['2018', '2019', '2021', 'Jan 22', 'Sep 22', '2024'], STACK = [ // sign on the rack, then its icons: the first one hangs large
+BEATS[7].b = 5.4;
+const YEARS = ['2018', '2019', '2021', 'Jan 22', 'Sep 22', 'Apr 24', 'Oct 24', 'Dec 26'], STACK = [ // sign on the rack, then its icons: the first one hangs large
   ['Android', 'android', 'java', 'kotlin', 'jetpackcompose'], ['Flutter', 'flutter', 'dart'], ['Web', 'javascript', 'react', 'vuejs'], ['Backend', 'php', 'laravel'], ['iOS, macOS', 'apple', 'swift']];
 const LOGO = n => `https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/${n}/${n}-original.svg`;
 const APPS = [ // name, x, z
@@ -281,7 +281,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     if (detail.open) {
       detail.index=index;
       furnishPod(index);
-      sound?.project(index,focus[11+index]);
+      sound?.project(index,focus[13+index]);
     }
     redraw();
   }
@@ -304,6 +304,13 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     const mound = new THREE.Mesh(lathe([[0, .05], [.3, .04], [.52, .01], [.66, -.06]], 48), std('#3a2c1c', 1)); mound.position.copy(young.position); mound.receiveShadow = true;
     await renderer.compileAsync(young, camera, scene);
     scene.add(young, mound); tree = young;
+    // Hang the two latest milestones on opposite sides of the crown.
+    for (const [i,z] of [[6,-.45],[7,.74]]) {
+      const anchor = new THREE.Group();
+      anchor.name = 'tree_tag'+i;
+      anchor.position.set(-1.02, i===6 ? 2.96 : 2.65,z);
+      young.add(anchor);
+    }
     years.forEach((y, i) => { y.at.removeFromParent(); y.at = young.getObjectByName('tree_tag' + i); y.at.add(y.g); });
     tree.updateWorldMatrix(true, true);
     years.forEach((y, i) => y.g.getWorldPosition(focus[i]));
@@ -384,7 +391,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     i=>!detail.open && (i<5 ? S.s>9.9 && S.s<13.9 :
       i<pods.length ? S.s>14.35 && S.s<17.7 :
       i<pods.length+years.length ? S.s>1.75 && S.s<5.65 : S.s>5.95 && S.s<9.25),
-    i=>{ preview=Number.isInteger(i) && i<pods.length ? 11+i : -1; });
+    i=>{ preview=Number.isInteger(i) && i<pods.length ? 13+i : -1; });
   const off = chest.worldToLocal(pip.localToWorld(V(0, 0, 0))); // Pip's own origin, in chest space
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
   const wavePose = new THREE.Quaternion();
@@ -580,8 +587,8 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     S.px = damp(S.px, Math.sign(shown) * .55 * clamp((Math.abs(shown) - 1.1) / 1.2), 3, dt);
     const nx = damp(S.x, pipX(s) + S.px, 7+pose.startle*4, dt), nz = damp(S.z, pipZ(s), 7+pose.startle*4, dt), vx = (nx - S.x) / Math.max(dt, .001), vz = (nz - S.z) / Math.max(dt, .001), v = Math.hypot(vx, vz); S.x = nx; S.z = nz; S.sp = damp(S.sp, Math.min(v, 3), 6, dt);
     const go = ease((S.sp - .12) / .5); let beat = BEATS.findIndex(b => s >= b.a - .12 && s < b.b); if (go > .6 && !portrait) beat = -1; S.beat = beat;
-    const pointing = preview>=11 && !detail.open &&
-      (preview<16 ? s>9.9 && s<13.9 : s>14.35 && s<17.7);
+    const pointing = preview>=13 && !detail.open &&
+      (preview<18 ? s>9.9 && s<13.9 : s>14.35 && s<17.7);
     const pod = pointing ? focus[preview] : beat >= 0 ? focus[beat] : null, u = beat>=0 ? clamp((s - BEATS[beat].a) / (BEATS[beat].b - BEATS[beat].a)) : 0;
     const toCam = Math.atan2(camera.position.x - S.x, camera.position.z - S.z); let want = toCam; const hello = now < S.wave;
     friend.step(dt,t,s,go,hello,S.mx,S.my,detail.open);
@@ -645,13 +652,13 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     pip.updateMatrixWorld(true); stems.forEach(f => f()); placeLegs();
 
     /* the tree grows, the stack icons lift off the rack, the miniatures step forward */
-    grown.value = .006 + BEATS.slice(0, 6).reduce((g, b) => g + ease((s - b.a + .14) / .46), 0) * .994 / 6;
+    grown.value = .006 + BEATS.slice(0, 8).reduce((g, b) => g + ease((s - b.a + .14) / .39), 0) * .994 / 8;
     if (tree) tree.visible = s < 9.4;
-    years.forEach((y, i) => { const on = beat === i ? 1 : 0, up = ease((grown.value * 6 - i - .55) / .4); y.a = damp(y.a, on, 5, dt); y.g.scale.setScalar(Math.max(.001, up * (1 + .32 * y.a))); y.g.visible = !!tree && up > .01; y.at.rotation.y = Math.atan2(camera.position.x - TREE[0], camera.position.z - TREE[1]); y.at.rotation.z = Math.sin(t * 1.2 + i * 1.7) * .05; y.m.emissiveIntensity = .12 + .5 * y.a; });
-    tools.forEach((k, i) => { const on = beat === 6 + i ? 1 : 0; k.a = damp(k.a, on, on ? 4 : 5, dt); const a = ease(k.a); k.o.position.set(k.home.x, k.home.y - .1 * a, k.home.z + .24 * a); k.o.scale.setScalar(1 + .09 * a); k.o.rotation.set(-.04 * a, Math.sin(t * 1.3) * .16 * a, 0); k.ms.forEach(m => { m.emissiveIntensity = .1 + .22 * a; }); k.g.scale.setScalar(1 + .1 * a); });
+    years.forEach((y, i) => { const on = beat === i ? 1 : 0, up = ease((grown.value * 8 - i - .55) / .4); y.a = damp(y.a, on, 5, dt); y.g.scale.setScalar(Math.max(.001, up * (1 + .32 * y.a))); y.g.visible = !!tree && up > .01; y.at.rotation.y = Math.atan2(camera.position.x - TREE[0], camera.position.z - TREE[1]); y.at.rotation.z = Math.sin(t * 1.2 + i * 1.7) * .05; y.m.emissiveIntensity = .12 + .5 * y.a; });
+    tools.forEach((k, i) => { const on = beat === 8 + i ? 1 : 0; k.a = damp(k.a, on, on ? 4 : 5, dt); const a = ease(k.a); k.o.position.set(k.home.x, k.home.y - .1 * a, k.home.z + .24 * a); k.o.scale.setScalar(1 + .09 * a); k.o.rotation.set(-.04 * a, Math.sin(t * 1.3) * .16 * a, 0); k.ms.forEach(m => { m.emissiveIntensity = .1 + .22 * a; }); k.g.scale.setScalar(1 + .1 * a); });
     pods.forEach((p, i) => {
       const selected=detail.index===i;
-      const on=detail.open?selected:(pointing?preview:beat)===11+i;
+      const on=detail.open?selected:(pointing?preview:beat)===13+i;
       p.a=damp(p.a,+on,on?4:5,dt);
       const a=ease(p.a)*(1-zoom);
       p.g.visible=Math.abs(p.g.position.z-camera.position.z)<18 && (zoom<.68 || selected);

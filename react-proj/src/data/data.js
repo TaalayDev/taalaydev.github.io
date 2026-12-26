@@ -36,14 +36,24 @@ export const experiences = [
         date: "2022 September - 2024 February"
     },
     {
-        title: "Peacky Group",
+        title: "Peaky Group",
         profession: "Android Developer",
-        date: "2024 March - 2024 May"
+        date: "2024 April - 2024 September"
     },
     {
-        title: "Peacky Group",
-        profession: "iOS, MacOS Developer",
-        date: "2024 May - 2024 September"
+        title: "Peaky Group",
+        profession: "iOS App Developer",
+        date: "2024 July - 2024 September"
+    },
+    {
+        title: "Self-employed",
+        profession: "Cross-platform application and game developer",
+        date: "2024 October - 2026 November"
+    },
+    {
+        title: "C Innovation LLC",
+        profession: "Flutter Developer",
+        date: "2026 December - Present"
     },
 ]
 
