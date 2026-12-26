@@ -1,3 +1,4 @@
+export { discoveries } from './discoveries.js';
 import { daylightControls, greenhouse } from './greenhouse.js';
 import { gardenSound } from './garden-sound.js';
 export { tourControls } from './tour-controls.js';
@@ -6,6 +7,10 @@ import { skyMaterial, wildlife } from './atmosphere.js';
 import { furnish, miniature } from './miniatures.js';
 import { companion, picking } from './pip-behavior.js';
 import * as THREE from 'three';
+import { MeshoptDecoder } from './assets/vendor/meshopt.js';
+import { qualityControls } from './quality.js';
+import { atlas, cells } from './stack-atlas.mjs';
+import { t as say } from './i18n.js';
 import { buildAlps } from './alpine.js';
 import { GLTFLoader, mergeGeometries, EffectComposer, RenderPass, UnrealBloomPass, OutputPass } from 'three';
 
@@ -93,13 +98,32 @@ const cam = [1, 2, 3, 4, 5, 6].map(c => curve(CAM, c)), pipX = curve(PIP, 1), pi
 // with reduced motion the scene only shows these still views
 const STILLS = [0, ...BEATS.map(b => b.b - .06), END]; // reduced motion: one still view per step
 
+// Ten bytes a plant: position in 16 bits, then turn, size and lean in 8 bits each. See garden-tools/optimize-assets.mjs.
+async function planting() {
+  const get = async (url, as) => { const res = await fetch(url); if (!res.ok) throw new Error(url + ' ' + res.status); return res[as](); };
+  const [head, raw] = await Promise.all([get('assets/models/planting.json', 'json'), get('assets/models/planting.bin', 'arrayBuffer')]);
+  const { total: n, top, tilt } = head, w = new Int16Array(raw, 0, n * 3), f = new Uint8Array(raw, n * 6, n * 4), place = {};
+  let at = 0;
+  for (const [kind, count] of head.kinds) {
+    place[kind] = Array.from({ length: count }, (_, j) => { const i = at + j; return [w[i] / 900, w[n + i] / 900, w[2 * n + i] / 900, f[i] / 255 * Math.PI * 2, f[n + i] / 255 * top, (f[2 * n + i] / 127.5 - 1) * tilt, (f[3 * n + i] / 127.5 - 1) * tilt]; });
+    at += count;
+  }
+  return { place, lines: head.lines, traces: head.traces };
+}
+const meshes = root => { const list = []; root.traverse(o => { if (o.isMesh) list.push(o); }); return list; };
+
 export async function start(canvas, onFrame, tick = () => {}, openProject = () => {}, selectStop = () => {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: small, powerPreference: 'high-performance' });
+  const quality = qualityControls(small, () => { if (settled) applyQuality(); }); // the battery may report before the scene is built
+  let settled = false;
+  let Q = quality.now();
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: small }); // let the system pick the GPU: the faster one costs battery
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, .08, 500);
   scene.fog = new THREE.Fog('#b9bfc4', 45, 460);
-  const [gltf, hover, trip, data] = await Promise.all([new GLTFLoader().loadAsync('assets/garden.glb'), new GLTFLoader().loadAsync('assets/pip-hover.glb'), new GLTFLoader().loadAsync('assets/journey.glb'), document.fonts.load('650 40px Archivo').then(() => fetch('assets/garden.json')).then(r => r.json())]);
+  // First the greenhouse, Pip and the rack behind him. Everything further along loads after the first frame.
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), model = name => loader.loadAsync('assets/models/' + name + '.glb');
+  const [gltf, hover, shelf, data] = await Promise.all([model('garden'), model('pip'), model('rack'), planting(), document.fonts.load('650 40px Archivo', 'A' + say('Backend'))]);
   const node = n => gltf.scene.getObjectByName(n), time = { value: 0 }, sunK = { value: 1 };
 
   /* ───────── materials ───────── */
@@ -163,7 +187,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     if (n === 'Mint' || n === 'Freckle') { o.material = new THREE.MeshBasicMaterial({ color: n === 'Mint' ? (small ? lin(1.9, 1.0, .3) : lin(3.4, 1.75, .5)) : lin(2, .7, .15) }); }
     o.castShadow = o.receiveShadow = true;
   });
-  dress(gltf.scene); dress(hover.scene); dress(trip.scene);
+  dress(gltf.scene); dress(hover.scene); dress(shelf.scene);
 
   /* ───────── the place ───────── */
   for (const n of ['g_beds', 'g_slabs', 'g_terrace', 'g_frame', 'g_plinth', 'g_bench', 'g_benchglow', 'g_benchbody', 'mug']) {
@@ -180,19 +204,21 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   const ray = new THREE.Raycaster(), beds = scene.getObjectByName('g_beds'), ground = (x, z) => { beds.updateMatrixWorld(true); ray.set(V(x, 4, z), V(0, -1, 0)); return ray.intersectObject(beds, true)[0]?.point.y ?? 0; };
   const clear = [[...TREE, .62], [1.75, -2.85, .62], ...APPS.map(a => [a[1], a[2], .34]), ...[-1.2, -.8, -.4, 0, .4, .8, 1.2].map(k => [RACK[0] + k * .97, RACK[1] - k * .25, .3])];
   const free = p => clear.every(c => Math.hypot(p[0] - c[0], p[2] - c[1]) > c[2]);
+  const thin1 = p => { if (!foliage?.keep(p.im, Q.density)) p.im.count = Math.ceil(p.full * Q.density); };
   // instanced planting, chunked along the path so off-screen plants are skipped
   const mat4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), col = new THREE.Color();
   const petals = ['#ffffff', '#ffffff', '#8fc4ff', '#ffb0b4', '#ffe0a3'].map(C);
+  const patches = [], later = []; // patches: planting that swaps to a lighter shape far from the camera
   let rs = 7; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
   for (const [k, list] of Object.entries(data.place)) {
-    if (k === 'spruce') continue; // Trees follow the new terrain in alpine.js.
     const thin = small ? { moss0: .4, moss1: .4, grass0: .6, grass1: .6, flower0: .7, flower1: .7 }[k] ?? 1 : { moss0: .5, moss1: .5, grass0: .85, grass1: .85 }[k] ?? 1;
     const grow = /moss/.test(k) ? 1.25 : 1;
-    const parts = []; node('p_' + k).traverse(o => o.isMesh && parts.push(o));
+    const parts = meshes(node('p_' + k)), light = meshes(node('lo_p_' + k));
     const chunks = new Map(); for (const p of list) { if (rnd() > thin || (/fern/.test(k) && p[5] > .5) || !free(p)) continue; const c = Math.floor(p[2] / 5); (chunks.get(c) ?? chunks.set(c, []).get(c)).push(p); }
-    for (const items of chunks.values()) {
+    for (const [c, items] of chunks) {
+      const make = () => {
       const tint = items.map(() => [.72 + rnd() * .6, petals[Math.floor(rnd() * petals.length)]]);
-      for (const part of parts) {
+      parts.forEach((part, j) => {
         const im = new THREE.InstancedMesh(part.geometry, part.material, items.length);
         items.forEach((p, i) => {
           q.setFromAxisAngle(Y, p[3]).multiply(q2.setFromAxisAngle(Z, -p[6])).multiply(q2.setFromAxisAngle(X, p[5]));
@@ -204,7 +230,11 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
         if (foliage) foliage.add(im);
         else im.computeBoundingSphere();
         scene.add(im);
-      }
+        const patch = { im, near: part.geometry, far: light[j].geometry, z: c * 5 + 2.5, low: false, full: items.length, thins: /moss|grass|flower/.test(k) };
+        patches.push(patch); if (patch.thins) thin1(patch);
+      });
+      };
+      if (c * 5 < -13) later.push(make); else make();
     }
   }
   // signal lines with light running through them
@@ -234,15 +264,23 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   const apps = BEATS.filter(b => b.kind === 'app');
   const pods = APPS.map(([name, x, z], i) => {
     const g = new THREE.Group(); g.position.set(x, ground(x, z) - .03, z); const ring = mesh(ringG, amber(2)); ring.castShadow = false; const ped = mesh(pedG, M['SG Ceramic']); ped.receiveShadow = true;
-    const {group: tile, animate} = miniature(i);
+    const tile = new THREE.Group(); // furnishPod() puts the miniature on it
     g.name=name; g.add(ped, ring, tile); scene.add(g);
-    return {g,ring,tile,animate,a:0,yaw:Math.atan2(cam[0](apps[i].a)-x,cam[2](apps[i].a)-z)};
+    return {g,ring,tile,animate:()=>{},built:false,a:0,yaw:Math.atan2(cam[0](apps[i].a)-x,cam[2](apps[i].a)-z)};
   });
+  function furnishPod(i) {
+    const p=pods[i];
+    if (p.built) return;
+    p.built=true;
+    const {group,animate}=miniature(i);
+    p.tile.add(group); p.animate=animate;
+  }
   const detail = {index:-1, open:false, zoom:0};
   function select(index) {
     detail.open = index>=0;
     if (detail.open) {
       detail.index=index;
+      furnishPod(index);
       sound?.project(index,focus[11+index]);
     }
     redraw();
@@ -258,25 +296,53 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     m.onBeforeCompile = patch; m.customProgramCacheKey = () => 'grow' + soft; return m;
   };
   const shade = soft => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: 2 }); d.onBeforeCompile = s => { s.uniforms.uG = grown; s.vertexShader = 'attribute vec3 _axis; attribute float _birth; uniform float uG;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed = _axis + (transformed - _axis) * ${soft ? 'smoothstep(0., 1., (uG - _birth) / .05)' : 'sqrt(clamp((uG - _birth) / ((1. - _birth) * .75 + .005), 0., 1.))'};`); }; d.customProgramCacheKey = () => 'growShade' + soft; return d; };
-  const tree = trip.scene.getObjectByName('journey_tree'); tree.position.set(TREE[0], ground(...TREE) + .02, TREE[1]); scene.add(tree);
-  for (const [n, m, soft] of [['tree_wood', wood, false], ['tree_leaf', leaf, true], ['tree_bloom', blossom, true]]) { const o = tree.getObjectByName(n); o.material = growing(m, soft); o.customDepthMaterial = shade(soft); o.frustumCulled = false; }
-  { const mound = new THREE.Mesh(lathe([[0, .05], [.3, .04], [.52, .01], [.66, -.06]], 48), std('#3a2c1c', 1)); mound.position.copy(tree.position); mound.receiveShadow = true; scene.add(mound); }
-  const cord = std('#c9b48a', .8), years = YEARS.map((y, i) => {
-    const at = tree.getObjectByName('tree_tag' + i), { g, m } = plate(.36, .15, .03, word(y), 384); g.position.y = -.17; for (const k of [-1, 1]) g.add(mesh(new THREE.CylinderGeometry(.003, .003, .11, 5), cord, [k * .12, .13, -.01]));
-    at.add(g); return { at, g, m, a: 0 };
+  let tree = null;
+  async function plantTree() {
+    const root = (await model('tree')).scene; dress(root);
+    const young = root.getObjectByName('journey_tree'); young.position.set(TREE[0], ground(...TREE) + .02, TREE[1]);
+    for (const [n, m, soft] of [['tree_wood', wood, false], ['tree_leaf', leaf, true], ['tree_bloom', blossom, true]]) { const o = young.getObjectByName(n); o.material = growing(m, soft); o.customDepthMaterial = shade(soft); o.frustumCulled = false; }
+    const mound = new THREE.Mesh(lathe([[0, .05], [.3, .04], [.52, .01], [.66, -.06]], 48), std('#3a2c1c', 1)); mound.position.copy(young.position); mound.receiveShadow = true;
+    await renderer.compileAsync(young, camera, scene);
+    scene.add(young, mound); tree = young;
+    years.forEach((y, i) => { y.at.removeFromParent(); y.at = young.getObjectByName('tree_tag' + i); y.at.add(y.g); });
+    tree.updateWorldMatrix(true, true);
+    years.forEach((y, i) => y.g.getWorldPosition(focus[i]));
+  }
+  const cord = std('#c9b48a', .8), years = YEARS.map((y, i) => { // the year signs wait near the trunk until the tree has loaded
+    const at = new THREE.Group(), { g, m } = plate(.36, .15, .03, word(say(y)), 384); g.position.y = -.17; for (const k of [-1, 1]) g.add(mesh(new THREE.CylinderGeometry(.003, .003, .11, 5), cord, [k * .12, .13, -.01]));
+    at.position.set(TREE[0], .8 + .2 * i, TREE[1]); at.add(g); return { at, g, m, a: 0 };
   });
   /* ───────── the rack: tech stack icons, one column per part of the stack ───────── */
-  const rack = trip.scene.getObjectByName('tool_rack'); rack.position.set(RACK[0], ground(...RACK) + .02, RACK[1]); rack.rotation.y = .25; scene.add(rack);
+  const rack = shelf.scene.getObjectByName('tool_rack'); rack.position.set(RACK[0], ground(...RACK) + .02, RACK[1]); rack.rotation.y = .25; scene.add(rack);
   { const stone = std(lin(.36, .36, .34), .75); rack.traverse(o => { if (o.isMesh && o.material === M['SG Granite']) o.material = stone; }); }
-  const logo = n => (x, c, done) => { // these SVGs carry no size of their own, and Firefox will not draw them without one
-    const bg = () => { x.fillStyle = '#f6f7f2'; x.fillRect(0, 0, c.width, c.height); }; word(n[0].toUpperCase(), '#f6f7f2', '#16241a', .5)(x, c);
-    fetch(LOGO(n)).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { const im = new Image(); im.onload = () => { bg(); const w = c.width * .72, o = (c.width - w) / 2; x.drawImage(im, o, o, w, w); done(); redraw(); }; im.src = 'data:image/svg+xml,' + encodeURIComponent(t.replace('<svg', '<svg width="512" height="512"')); }).catch(() => {});
-  };
+  const slots = []; // faces waiting for their icon
+  const logo = n => word(n[0].toUpperCase(), '#f6f7f2', '#16241a', .5);
+  // One GPU-compressed sheet for all the icons. If it cannot be used, fall back to the separate SVG files.
+  async function hangIcons() {
+    try {
+      const { KTX2Loader } = await import(new URL('assets/vendor/ktx2.js', document.baseURI).href);
+      const ktx = new KTX2Loader().setTranscoderPath(new URL('assets/vendor/basis/', document.baseURI).href).detectSupport(renderer);
+      const map = await ktx.loadAsync('assets/models/stack.ktx2');
+      ktx.dispose(); map.anisotropy = 8;
+      for (const { n, face, m } of slots) {
+        const [x, y, size] = cells[n], uv = face.geometry.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * size) / atlas[0], (y + (1 - uv.getY(i)) * size) / atlas[1]);
+        uv.needsUpdate = true; m.map.dispose(); m.map = m.emissiveMap = map;
+      }
+      redraw();
+    } catch (e) {
+      console.info('Icon sheet unavailable:', e?.message ?? e);
+      for (const { n, m } of slots) fetch(LOGO(n)).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => {
+        const c = m.map.image, x = c.getContext('2d'), im = new Image(); // these SVGs carry no size of their own, and Firefox will not draw them without one
+        im.onload = () => { x.fillStyle = '#f6f7f2'; x.fillRect(0, 0, c.width, c.height); const w = c.width * .72, o = (c.width - w) / 2; x.drawImage(im, o, o, w, w); m.map.needsUpdate = true; redraw(); };
+        im.src = 'data:image/svg+xml,' + encodeURIComponent(t.replace('<svg', '<svg width="512" height="512"'));
+      }).catch(() => {});
+    }
+  }
   const tools = STACK.map(([n, first, ...rest], i) => {
-    rack.getObjectByName('tool_' + i)?.removeFromParent();
-    const X = (i - 2) * .48, o = new THREE.Group(), sign = plate(.415, .125, .03, word(n, '#eef0e8', '#16241a', .66), 512), ms = [sign.m]; sign.g.position.set(X, 1.885, .02); rack.add(sign.g); o.position.set(X, 1.38, .1); rack.add(o);
-    const put = (name, size, x, y, px) => { const t = plate(size, size, size * .225, logo(name), px); t.g.position.set(x, y, 0); o.add(t.g); ms.push(t.m); };
-    put(first, .4, 0, .2, 512); rest.forEach((name, k) => { const last = k === rest.length - 1 && k % 2 === 0; put(name, .195, last ? 0 : k % 2 ? .108 : -.108, -.13 - .22 * (k >> 1), 256); });
+    const X = (i - 2) * .48, o = new THREE.Group(), sign = plate(.415, .125, .03, word(say(n), '#eef0e8', '#16241a', .66), 512), ms = [sign.m]; sign.g.position.set(X, 1.885, .02); rack.add(sign.g); o.position.set(X, 1.38, .1); rack.add(o);
+    const put = (name, size, x, y, px) => { const t = plate(size, size, size * .225, logo(name), px); t.g.position.set(x, y, 0); o.add(t.g); ms.push(t.m); slots.push({ n: name, face: t.g.children[1], m: t.m }); };
+    put(first, .4, 0, .2, 128); rest.forEach((name, k) => { const last = k === rest.length - 1 && k % 2 === 0; put(name, .195, last ? 0 : k % 2 ? .108 : -.108, -.13 - .22 * (k >> 1), 64); });
     return { o, g: sign.g, ms, home: o.position.clone(), a: 0 };
   });
   scene.updateMatrixWorld(true);
@@ -286,8 +352,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   const SIZE = .96, pip = new THREE.Group(), inner = new THREE.Group(); inner.position.z = 1.39; inner.add(node('pip_root')); pip.add(inner); pip.scale.setScalar(SIZE); scene.add(pip);
   const J = n => pip.getObjectByName('pip_' + n), chest = J('chest'), headJ = J('head'), headQ = headJ.quaternion.clone(), sprout = J('sprout'), eyes = ['eye_L', 'eye_R'].map(J), needle = J('needle'), needleQ = needle.quaternion.clone(), chestY = chest.position.y;
   const waist = J('waist'), parts = Object.fromEntries(hover.scene.children.map(o => [o.name.replace('hv_', ''), o])), H = n => parts[n], headY = headJ.position.y + .004;
-  const strip = o => o.children.filter(c => /^m_pip_/.test(c.name)).forEach(c => c.removeFromParent()); // the old joints give way to parts that float free
-  for (const n of ['root', 'chest', 'head', 'needle', ...['L', 'R'].flatMap(s => ['shoulder_', 'upper_', 'fore_', 'wrist_', 'palm_', 'f0_', 'f1_', 'f2_', 'd0_', 'd1_', 'd2_'].map(k => k + s))]) strip(J(n));
+  const pipParts = Object.entries(parts).filter(([n]) => !n.startsWith('lo_')).flatMap(([n, o]) => { const far = meshes(parts['lo_' + n]); return meshes(o).map((mesh, i) => ({ mesh, near: mesh.geometry, far: far[i].geometry })); });
   headJ.position.y = headY; headJ.scale.setScalar(1.08); headJ.add(H('head')); sprout.position.set(0, .675, .045); sprout.scale.multiplyScalar(.8); chest.add(H('body'));
   eyes.forEach((e, i) => { const k = i ? -1 : 1; e.position.set(k * .108, .291, .326); e.rotation.set(0, k * .2, 0); e.scale.x = 1.12; });
 
@@ -416,7 +481,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   const pool = new THREE.Mesh(new THREE.CircleGeometry(.62, 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: .5 } }, vertexShader: 'varying vec2 u;void main(){u=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float k;void main(){float r=length(u)*2.;gl_FragColor=vec4(vec3(1.,.42,.08)*pow(max(0.,1.-r),2.)*k,1.);}' })); pool.position.y = .02; scene.add(pool);
 
   /* ───────── light and sky ───────── */
-  const sun = new THREE.DirectionalLight('#fff', 4); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .025; scene.add(sun, sun.target);
+  const sun = new THREE.DirectionalLight('#fff', 4); sun.castShadow = true; sun.shadow.mapSize.setScalar(Q.shadow); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 40 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .025; scene.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight('#dcebf5', '#56603a', 1); scene.add(hemi);
   const face = new THREE.PointLight('#ffeeda', 3, 6, 1.6); scene.add(face);
   const lamps = [[-1.4, 1.7, -6.6], [1.5, 1.7, -13.7], [-1.3, 1.7, -20.7]].map(p => { const l = new THREE.PointLight('#ffb066', 0, 6, 1.5); l.position.set(...p); scene.add(l); return l; });
@@ -439,8 +504,29 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
 
   let composer, bloom;
   if (!small) { composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .22, .55, 1.0)); composer.addPass(new OutputPass()); }
-  let portrait = false, dpr = Math.min(devicePixelRatio, small ? 1.6 : 1.5);
+  let portrait = false, top = Math.min(devicePixelRatio, Q.dpr), dpr = top;
   function size() { const w = canvas.clientWidth, h = canvas.clientHeight; portrait = w / h < .8; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(dpr); composer.setSize(w, h); } camera.aspect = w / h; motes.uniforms.px.value = dpr * h / 800; }
+  const meadow = []; scene.traverse(o => { if (/^Alpine (grass|flower|reed|fern)$/.test(o.name)) meadow.push({ im: o, full: o.instanceMatrix.count }); });
+  function applyQuality() {
+    Q = quality.now();
+    top = Math.min(devicePixelRatio, Q.dpr); dpr = top;
+    if (sun.shadow.mapSize.x !== Q.shadow) { sun.shadow.mapSize.setScalar(Q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    if (bloom) bloom.enabled = Q.bloom;
+    for (const p of patches) if (p.thins) thin1(p);
+    meadow.forEach(thin1);
+    updateAlps.resize(Q.lake); size(); pace.reset(); redraw();
+  }
+  // Swap shapes by distance, with half a metre of slack so nothing flickers at the border.
+  function detailLevels() {
+    for (const p of patches) {
+      const d = Math.abs(p.z - camera.position.z) - 2.5, low = d > Q.near + (p.low ? -.5 : .5);
+      if (low !== p.low) { p.low = low; p.im.geometry = low ? p.far : p.near; }
+    }
+    const low = camera.position.distanceTo(pip.position) > Q.pip + (pipLow ? -.3 : .3);
+    if (low !== pipLow) { pipLow = low; for (const p of pipParts) p.mesh.geometry = low ? p.far : p.near; }
+  }
+  let pipLow = false, drawn = 0;
+  renderer.shadowMap.autoUpdate = false;
   size(); addEventListener('resize', size);
 
   /* ───────── one loop drives everything ───────── */
@@ -560,8 +646,8 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
 
     /* the tree grows, the stack icons lift off the rack, the miniatures step forward */
     grown.value = .006 + BEATS.slice(0, 6).reduce((g, b) => g + ease((s - b.a + .14) / .46), 0) * .994 / 6;
-    const showTree = s < 9.4; tree.visible = showTree;
-    years.forEach((y, i) => { const on = beat === i ? 1 : 0, up = ease((grown.value * 6 - i - .55) / .4); y.a = damp(y.a, on, 5, dt); y.g.scale.setScalar(Math.max(.001, up * (1 + .32 * y.a))); y.g.visible = up > .01; y.at.rotation.y = Math.atan2(camera.position.x - tree.position.x, camera.position.z - tree.position.z); y.at.rotation.z = Math.sin(t * 1.2 + i * 1.7) * .05; y.m.emissiveIntensity = .12 + .5 * y.a; });
+    if (tree) tree.visible = s < 9.4;
+    years.forEach((y, i) => { const on = beat === i ? 1 : 0, up = ease((grown.value * 6 - i - .55) / .4); y.a = damp(y.a, on, 5, dt); y.g.scale.setScalar(Math.max(.001, up * (1 + .32 * y.a))); y.g.visible = !!tree && up > .01; y.at.rotation.y = Math.atan2(camera.position.x - TREE[0], camera.position.z - TREE[1]); y.at.rotation.z = Math.sin(t * 1.2 + i * 1.7) * .05; y.m.emissiveIntensity = .12 + .5 * y.a; });
     tools.forEach((k, i) => { const on = beat === 6 + i ? 1 : 0; k.a = damp(k.a, on, on ? 4 : 5, dt); const a = ease(k.a); k.o.position.set(k.home.x, k.home.y - .1 * a, k.home.z + .24 * a); k.o.scale.setScalar(1 + .09 * a); k.o.rotation.set(-.04 * a, Math.sin(t * 1.3) * .16 * a, 0); k.ms.forEach(m => { m.emissiveIntensity = .1 + .22 * a; }); k.g.scale.setScalar(1 + .1 * a); });
     pods.forEach((p, i) => {
       const selected=detail.index===i;
@@ -590,14 +676,46 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     if (!draw) return;
     animateWildlife(t,n,pip,pose.inspect*(1-ease(s/.75)));
     waterPlants();
+    detailLevels();
     foliage?.update(camera);
     updateAlps(renderer, camera, dome, sun, light);
+    if (calm || drawn++ % Q.shadowEvery === 0) renderer.shadowMap.needsUpdate = true; // after the lake, which draws from another camera
     if (bloom) bloom.strength = .16 + n * .22;
     composer ? composer.render(dt) : renderer.render(scene, camera);
     sound?.frame(light,beat,camera,pip,pod);
     onFrame(s, beat, pods, camera, light);
   }
-  let last = performance.now(), run = true, slow = 0, frames = 0, lifts = 0; const top = dpr;
+  let last = performance.now(), run = true, touched = last;
+  for (const ev of ['pointermove', 'pointerdown', 'touchmove', 'wheel', 'scroll', 'keydown']) addEventListener(ev, () => { touched = performance.now(); }, { passive: true });
+  // Frame pacing. Full rate while something is happening, fewer frames while the visitor reads or has left,
+  // and never more than about 60 on fast displays. On slow devices the resolution drops first, then the level.
+  const pace = {
+    gap: 1000 / 60, slow: 1000 / 60, frames: 0, lifts: 0, before: 0, stuck: 0, capped: false,
+    reset() { this.slow = this.gap; this.frames = this.lifts = this.before = this.stuck = 0; this.capped = false; },
+    due(now) {
+      const idle = (now - touched) / 1000, busy = idle < 4 || now / 1000 < S.wave || Math.abs(goalS() - S.s) > .01 || Math.abs(+detail.open - detail.zoom) > .01;
+      const covered = document.querySelector('dialog[open]:not(#project-view)');
+      const fps = covered ? 12 : busy ? Q.fps : Math.min(Q.fps, quality.rest(idle)), gap = 1000 / fps;
+      if (gap !== this.gap) { this.gap = gap; this.slow = gap; this.frames = 0; }
+      this.full = fps === Q.fps;
+      return now - last >= (fps >= 60 ? 9.7 : gap - 5);
+    },
+    measure(elapsed) {
+      if (!this.full || elapsed <= 0) return;
+      this.frames++; this.slow += (Math.min(elapsed, 100) - this.slow) * .05;
+      const late = this.slow > this.gap * 1.22, wait = small && this.slow > this.gap * 2.05 ? 30 : 90;
+      if (late && this.frames > wait && !this.capped) {
+        // Low Power Mode holds the browser at 30 fps whatever we draw: stop trading sharpness for nothing.
+        this.stuck = this.before && this.slow > this.before * .95 && Math.abs(this.slow - 33.4) < 1.6 ? this.stuck + 1 : 0;
+        this.before = this.slow; this.frames = 0;
+        if (this.stuck > 1) { this.capped = true; dpr = Math.max(dpr, Math.min(top, 1.25)); size(); }
+        else if (dpr > .85) { dpr = Math.max(.85, dpr * .82); size(); }
+        else quality.slower();
+      } else if (this.frames > 240 && this.slow < this.gap * 1.05 && dpr < top && this.lifts < 2) {
+        dpr = Math.min(top, dpr * 1.18); this.lifts++; this.frames = 0; size();
+      }
+    }
+  };
   renderer.info.autoReset = false;
   let shown = -1; redraw = () => { shown = -1; }; addEventListener('resize', redraw);
   const loop = now => {
@@ -607,27 +725,12 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
       return requestAnimationFrame(loop);
     }
     if (run) {
+      if (!pace.due(now)) return requestAnimationFrame(loop);
       renderer.info.reset();
       const elapsed = now - last;
       last = now;
-      // Limit the impact of tab resumes and loading stalls. Scale down sooner on phones
-      // that consistently miss the 30 fps budget, keeping the same ceiling.
-      if (elapsed > 0) {
-        frames++;
-        slow += (Math.min(elapsed, 100) - slow) * .05;
-        const fastDrop = small && slow > 33.3;
-        if (frames > (fastDrop ? 30 : 90) && slow > 20 && dpr > .85) {
-          dpr = Math.max(.85, dpr * .82);
-          frames = 0;
-          size();
-        } else if (frames > 240 && slow < 17.5 && dpr < top && lifts < 2) {
-          dpr = Math.min(top, dpr * 1.18);
-          lifts++;
-          frames = 0;
-          size();
-        }
-      }
-      step(clamp(elapsed / 1000, 0, .05), now / 1000);
+      pace.measure(elapsed);
+      step(clamp(elapsed / 1000, 0, .1), now / 1000);
     }
     requestAnimationFrame(loop);
   };
@@ -640,6 +743,18 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
       patch.add(cloth, vein); patch.scale.setScalar(.13); patch.position.copy(chest.worldToLocal(hit.point.clone().addScaledVector(d, -.004))); patch.rotation.set(0, Math.PI, -.5); chest.add(patch);
     }
   }
+  /* ───────── the rest of the garden arrives in stages, nearest first ───────── */
+  const pause = () => new Promise(r => window.requestIdleCallback ? requestIdleCallback(r, { timeout: 300 }) : setTimeout(r, 50));
+  const furnishAll = async (from, to) => { for (let i = from; i < to; i++) { await pause(); furnishPod(i); } redraw(); };
+  const stages = [
+    { at: 3.5, load: async () => { await plantTree(); redraw(); } },
+    { at: 12, load: () => furnishAll(0, 5) },
+    { at: 16, load: async () => { while (later.length) { await pause(); later.shift()(); } await furnishAll(5, 9); } }
+  ].sort((a, b) => Math.abs(a.at - S.s) - Math.abs(b.at - S.s));
+  hangIcons();
+  settled = true; applyQuality();
+  if (S.s > 1) await stages.shift().load(); // the page opened partway through the tour
   await renderer.compileAsync(scene, camera); step(.05, 0); requestAnimationFrame(loop);
-  return { select, hello() { friend.touch('hand'); S.wave = performance.now() / 1000 + 1.6; }, parts: { THREE, renderer, scene, camera, pods, pip, size, canvas, sun, hemi, face, step }, settle(n = 90) { for (let i = 0; i < n; i++) step(.05, 20 + i * .05, i === n - 1); }, info: renderer.info, get dpr() { return dpr; }, get ms() { return slow; } };
+  const loaded = (async () => { for (const stage of stages) try { await stage.load(); } catch (e) { console.info('Part of the garden did not load:', e?.message ?? e); } })();
+  return { select, loaded, quality, reward:part=>friend.touch(part), hello() { friend.touch('hand'); S.wave = performance.now() / 1000 + 1.6; }, parts: { THREE, renderer, scene, camera, pods, pip, size, canvas, sun, hemi, face, step }, settle(n = 90) { for (let i = 0; i < n; i++) step(.05, 20 + i * .05, i === n - 1); }, info: renderer.info, get dpr() { return dpr; }, get ms() { return pace.slow; }, get fps() { return 1000 / pace.gap; } };
 }

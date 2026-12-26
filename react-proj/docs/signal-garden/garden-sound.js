@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 // All audio is local. Nothing is fetched or decoded until a user gesture.
 export function gardenSound() {
   const buttons = [...document.querySelectorAll('[data-sound]')];
@@ -67,7 +68,7 @@ export function gardenSound() {
         fade(entrance.gain,1,.45);
       }
     } catch {
-      status.textContent = 'Some sounds could not load. Toggle audio to retry.';
+      status.textContent = t('Some sounds could not load. Toggle audio to retry.');
     } finally { pending.delete(name); }
   }
   function display() {
@@ -79,14 +80,14 @@ export function gardenSound() {
     context.resume().catch(()=>{
       enabled = false;
       display();
-      status.textContent = 'Sound unavailable. Tap to try again.';
+      status.textContent = t('Sound unavailable. Tap to try again.');
     });
     fade(master.gain,.8,.08);
   }
   function toggle(value) {
     if (value && !context) {
       try { init(); } catch {
-        status.textContent = 'This browser could not start audio.';
+        status.textContent = t('This browser could not start audio.');
         return;
       }
     }

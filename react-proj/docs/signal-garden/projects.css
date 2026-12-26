@@ -150,3 +150,136 @@ html.inspecting { overflow:hidden }
 .after-dark h1 { color:var(--mist); text-shadow:0 2px 18px #06171aaa }
 .after-dark .shade.fog { display:none }
 .after-dark .see,.after-dark .tour { background:#15261ccc }
+
+/* Garden journal */
+#journal-open,.inspecting :is(#treasure,#terrace-scope,#discovery-note) { display:none }
+.ready #journal-open,#journal button:not(.dismiss) {
+  display:block; background:#193526; color:#fff9e8; border-radius:24px; font-size:15px; font-weight:620; padding:12px 18px; min-height:44px; width:fit-content
+}
+#treasure,#terrace-scope,#discovery-note { position:absolute; z-index:7; transform:translate(-50%,-50%) }
+#treasure { left:var(--x); top:var(--y); width:46px; height:46px; padding:7px; border-radius:50%; animation:floatCharm 3s ease-in-out infinite }
+#treasure svg,#collection svg { width:32px; fill:#ffbb49; stroke:#74400f; stroke-width:1.7; stroke-linejoin:round }
+#treasure svg { filter:drop-shadow(0 0 2px white) drop-shadow(0 0 8px #ffb632) }
+#treasure:hover svg { scale:1.2 }
+@keyframes floatCharm { 50% { translate:0 -5px } }
+#discovery-note:not(:empty) { pointer-events:none; top:16%; left:50%; width:max-content; max-width:90%; padding:10px 16px; border-radius:22px; font-size:14px; color:#142b1d; background:#fff5d9; text-align:center }
+#terrace-scope { left:74%; top:25% }
+#journal[open] { align-items:center; padding:16px; overflow:auto; justify-content:safe center }
+#journal { background:#12271e88 }
+#journal article { position:relative; background:#f6f6ea; padding:clamp(18px,4vw,38px); border-radius:26px; width:min(100%,510px) }
+#journal h2 { font-size:clamp(24px,4vw,34px); padding-right:38px }
+#journal p { font-size:14px; margin-top:10px }
+:is(#journal,#telescope) .dismiss { width:44px; height:44px; border-radius:50%; background:#dfebdb; color:#142b1d; font-size:23px }
+:is(#journal,#telescope) .dismiss { position:absolute; right:12px; top:12px }
+#collection { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; margin:22px 0 }
+#journal #collection button { width:100%; font-size:12px; padding:8px 0; border-radius:13px; background:#e2e9db; color:#233b29 }
+#collection svg { display:block; margin:0 auto 5px }
+#collection button:not(.found) svg { fill:none; stroke:#657c67 }
+#journal #collection button.found { background:#ffe1a8 }
+#journal button:disabled { opacity:.7; cursor:default }
+.nursery { display:flex; align-items:center; justify-content:space-around; padding:12px 0; border-block:1px solid #ccd6c4; margin-bottom:20px }
+#bloom { width:34%; max-width:118px }
+.shoot,.bud { transform-origin:60px 80px; transform:scale(.27); transition:transform .6s }
+.bud { transform-origin:60px 25px; transform:scale(0) }
+[data-stage="1"] .shoot { transform:scale(.55) }
+[data-stage="2"] .shoot { transform:scale(.82) }
+[data-stage="3"] :is(.shoot,.bud) { transform:scale(1) }
+#journal #night,#journal #scope-open { width:100%; margin-top:9px }
+#journal #night:enabled { background:var(--amber); color:var(--ink) }
+@media(max-width:820px),(max-aspect-ratio:4/5){
+  #treasure { left:var(--mx); top:var(--my) }
+  #terrace-scope { left:69%; top:18% }
+  #journal #collection button { font-size:clamp(10px,2.9vw,12px) }
+}
+
+/* Quality, language and direct links */
+.light-choice label { display:flex; align-items:center; gap:12px }
+.light-choice small { font-weight:500; color:var(--moss) }
+.lang { font-weight:650; font-size:15px }
+.links .lang { font:inherit }
+#project-view .project-links button.copy-link { all:unset; cursor:pointer; min-height:44px; display:inline-flex; align-items:center }
+#project-view .project-links button.copy-link:hover { text-decoration:underline }
+#project-view .project-links button.copy-link:focus-visible { outline:2px solid var(--amber); outline-offset:4px; border-radius:6px }
+.nav>.lang { right:calc(121*var(--n)); position:absolute; display:grid; place-items:center; top:calc(8*var(--n)); height:max(44px,calc(50*var(--n))); min-width:44px; padding:0 14px; border-radius:28px; background:var(--glass); color:var(--fg) }
+.nav>.lang:hover { background:var(--amber); color:var(--ink) }
+:lang(ru) .mixer button span::after { content:'выкл' }
+:lang(ru) .mixer button[aria-pressed=true] span::after { content:'вкл' }
+/* From the right: menu, sound, language, projects. */
+.see { right:calc(185*var(--n)) }
+.ready.has-audio .nav>.lang { right:calc(135*var(--n) + max(44px,50*var(--n))) }
+.ready.has-audio .see { right:calc(153*var(--n) + max(44px,50*var(--n)) + max(48px,52*var(--n))) }
+@media (max-width:820px),(max-aspect-ratio:4/5) {
+  .nav>.lang { top:12px; height:46px; left:20px; right:auto }
+  .ready.has-audio .nav>.lang { left:76px; right:auto }
+  .scrolled .nav>.lang { display:none }
+  .light-choice { flex-wrap:wrap }
+}
+/* Russian: wider letters to match the expanded Latin, and room for longer words. */
+:lang(ru) :is(h2,dialog nav a) { font-variation-settings:'wdth' 151 } /* not font-stretch: that would drop the Latin font */
+:lang(ru) :is(.st h2,.fin h2) { font-size:max(32px,calc(50*var(--u))) }
+@media (min-width:821px) and (min-aspect-ratio:4/5) {
+  :lang(ru) .copy.two { left:calc(392*var(--u)) }
+  :lang(ru) .hello { left:calc(219*var(--n)) }
+  :lang(ru) .fin-on .hello { transform:translateX(calc(-166*var(--n))) }
+}
+.settings { display:flex; flex-wrap:wrap; gap:12px 34px }
+.inspecting #terrace-scope:not([hidden]) { display:none }
+.project-page { display:none }
+:is(.flat,html:not(.js)) .project-page { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px 60px; align-items:center }
+.sec.project-page { padding-inline:var(--side) }
+.project-page p { font-size:20px; margin:18px 0 26px; max-width:34em }
+.project-page .kind { font-weight:620; margin:0 0 12px; font-size:16px; color:var(--moss) }
+.project-page img { max-width:100%; max-height:60svh; border-radius:16px; justify-self:center }
+@media (max-width:820px) { .flat .project-page { grid-template-columns:1fr } }
+
+/* Telescope: the button is a small lens, the view is its eyepiece */
+#terrace-scope:not([hidden]) { display:flex; align-items:center; gap:12px; padding:6px 22px 6px 6px; border-radius:40px; white-space:nowrap; text-align:left; color:#fff9e8; background:#0d1d2bb8; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:inset 0 0 0 1px #ffe2ad3d,0 10px 30px #03091770; transition:background .3s,box-shadow .3s }
+#terrace-scope svg { width:52px; height:52px; flex:none; overflow:visible }
+#terrace-scope b { display:block; font-size:16px; line-height:1.25; font-weight:640 }
+#terrace-scope small { display:block; font-size:13px; line-height:1.3; color:#d5dccf }
+#terrace-scope .glass { fill:#122a52 }
+#terrace-scope .zoomed { fill:#fff1c9; transform-origin:24px 24px; transition:transform .7s var(--out) }
+#terrace-scope .glint { fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; opacity:.5 }
+#terrace-scope .brass { fill:none; stroke:#d9b071; stroke-width:4; transition:stroke .3s }
+#terrace-scope:is(:hover,:focus-visible) { background:#132c40e6; box-shadow:inset 0 0 0 1px #ffcf7d,0 10px 34px #03091790,0 0 34px #ffc35a45 }
+#terrace-scope:is(:hover,:focus-visible) .zoomed { transform:scale(1.35) rotate(-14deg) }
+#terrace-scope:is(:hover,:focus-visible) .brass { stroke:#ffcf7d }
+#terrace-scope:is(:hover,:focus-visible) .glint { opacity:0 }
+#terrace-scope:active { scale:.97 }
+
+#telescope { background:radial-gradient(circle at 36% 50%,#17324a,#0a1626 46%,#050b16 78%); color:#fffbea }
+#telescope[open] { display:grid; grid-template-columns:auto minmax(280px,380px); align-items:center; justify-content:center; gap:clamp(40px,6vw,104px); padding:32px clamp(28px,5vw,80px); overflow:auto }
+#telescope .dismiss { z-index:2; transition:background .2s } #telescope .dismiss:hover { background:var(--amber) }
+.eyepiece { --d:min(76svh,50vw,760px); position:relative; width:var(--d); aspect-ratio:1; border-radius:50%; padding:calc(var(--d)*.062); isolation:isolate;
+  background:conic-gradient(from 210deg,#6d4f2a,#e9c78d 9%,#a67c45 18%,#5c4223 31%,#c9a062 44%,#f6dba6 52%,#9a713d 62%,#5a4022 76%,#b98f54 90%,#6d4f2a); box-shadow:0 30px 90px #000a,inset 0 0 0 2px #fff2,inset 0 0 0 calc(var(--d)*.012) #0003 }
+.eyepiece .scale { position:absolute; inset:calc(var(--d)*.018); border-radius:50%; rotate:var(--turn,0deg); background:repeating-conic-gradient(#1b1208 0 .35deg,transparent .35deg 3deg); -webkit-mask:radial-gradient(closest-side,transparent 94.6%,#000 95%); mask:radial-gradient(closest-side,transparent 94.6%,#000 95%); opacity:.75 }
+.eyepiece::before { content:''; position:absolute; inset:calc(var(--d)*.056); border-radius:50%; background:#05080f }
+.eyepiece::after { content:''; position:absolute; inset:calc(var(--d)*.062); border-radius:50%; pointer-events:none; box-shadow:inset 0 0 calc(var(--d)*.09) calc(var(--d)*.02) #02040b,inset calc(var(--d)*.01) calc(var(--d)*.012) calc(var(--d)*.02) #9fc4ff30 }
+.eyepiece canvas { position:relative; display:block; width:100%; aspect-ratio:1; clip-path:circle(50%); border-radius:50%; touch-action:none; cursor:grab } .eyepiece canvas:active { cursor:grabbing }
+.reticle { position:absolute; inset:calc(var(--d)*.062); pointer-events:none; fill:none; stroke:#fff3d2; stroke-width:.4; opacity:.3; transition:opacity .4s }
+.locked .reticle { opacity:.16 }
+.sights h2 { font-size:clamp(28px,3vw,44px); line-height:1.08; text-wrap:balance }
+.sights .fact { font-size:17px; line-height:1.5; margin-top:14px; min-height:4.5em; color:#d6deda; text-wrap:pretty }
+.power { display:flex; align-items:center; gap:10px; margin:20px 0 22px; font-size:15px } .power span { margin-left:auto; color:#a9b8bb }
+.power output { min-width:52px; text-align:center; font-variant-numeric:tabular-nums; font-weight:620 }
+.power button { width:44px; height:44px; border-radius:50%; font-size:22px; line-height:1; color:#fffbea; box-shadow:inset 0 0 0 1px #ffe2ad66; transition:background .2s,color .2s } .power button:hover { background:#ffe2ad; color:#10202c }
+.sights ul { list-style:none; padding:0; border-top:1px solid #ffffff24 }
+.sights li { border-bottom:1px solid #ffffff24 }
+.sights li button { width:100%; min-height:44px; text-align:left; font-size:16px; font-weight:560; color:#b9c6c6; transition:color .2s,padding .4s var(--out) }
+.sights li button:hover { color:#fffbea } .sights li button[aria-pressed=true] { color:#ffc862; padding-left:12px }
+#telescope :focus-visible { outline:2px solid var(--amber); outline-offset:3px }
+@media (min-width:821px) and (max-height:760px) { .sights li button { min-height:36px; font-size:15px } .power { margin:12px 0 } .sights .fact { font-size:15px; margin-top:8px } }
+@media (max-width:820px),(max-aspect-ratio:4/5) {
+  #terrace-scope:not([hidden]) { left:auto; right:16px; top:15%; transform:none; padding:5px 16px 5px 5px; gap:9px }
+  #terrace-scope svg { width:42px; height:42px } #terrace-scope b { font-size:15px } #terrace-scope small { font-size:12px }
+  #telescope[open] { grid-template-columns:minmax(0,1fr); justify-items:center; align-content:center; gap:26px; padding:68px 20px 24px }
+  #telescope { background:radial-gradient(circle at 50% 34%,#17324a,#0a1626 50%,#050b16 84%) }
+  .eyepiece { --d:min(90vw,52svh) }
+  .sights { width:100%; max-width:560px; min-width:0 }
+  .sights h2 { font-size:28px } .sights .fact { font-size:16px; margin-top:8px }
+  .power { margin:14px 0 16px }
+  .sights ul { display:flex; gap:8px; overflow-x:auto; border:0; margin:0 -20px; padding:4px 20px; scrollbar-width:none; position:relative } .sights ul::-webkit-scrollbar { display:none }
+  .sights li { border:0; flex:none }
+  .sights li button,.sights li button[aria-pressed=true] { padding:0 16px; border-radius:24px; font-size:15px; box-shadow:inset 0 0 0 1px #ffffff3d } .sights li button[aria-pressed=true] { background:#ffc862; color:#10202c }
+}
+@media (prefers-reduced-motion:reduce) { #terrace-scope *,.reticle { transition:none!important } }

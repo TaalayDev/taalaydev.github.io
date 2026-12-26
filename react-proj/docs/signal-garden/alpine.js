@@ -240,7 +240,7 @@ function addLake(scene, uniforms, small) {
   // Reuse the last reflection while the visitor is reading. Ripples continue in the water shader.
   const last = vec(Infinity, 0, 0), rotation = new THREE.Quaternion();
   let lastS = -1, aspect = 0;
-  return (renderer, camera, dome, s) => {
+  function reflect(renderer, camera, dome, s) {
     if (abs(s - lastS) < .018 && aspect === camera.aspect && last.distanceToSquared(camera.position) < .001 &&
         rotation.angleTo(camera.quaternion) < .003) return;
     last.copy(camera.position);
@@ -265,7 +265,9 @@ function addLake(scene, uniforms, small) {
     renderer.setRenderTarget(previous);
     renderer.shadowMap.autoUpdate = shadows;
     dome.position.copy(camera.position);
-  };
+  }
+  reflect.resize = width => { target.setSize(width, width / 2); lastS = -1; };
+  return reflect;
 }
 
 // Bake the small parts of each prop into one colored mesh before instancing it.
@@ -363,7 +365,8 @@ function tree(kind, rnd) {
   return t.finish();
 }
 
-function groundCover(kind, rnd) {
+// light: the same plant with half the blades and plain petals, for the far side of the glass.
+function groundCover(kind, rnd, light = false) {
   const t = model();
   if (kind === 'stone' || kind === 'moss') {
     t.pebble(.64,.44,.51,'#837f71',0,.15,0,.1,.4,.18);
@@ -397,14 +400,15 @@ function groundCover(kind, rnd) {
     t.pole(.009,.31,'#679332',0,.155,0);
     for (let i = 0; i < 5; i++) {
       const a = TAU*i/5;
-      t.pebble(.047,.019,.025,'#fff6e0',.044*cos(a),.315,.044*sin(a),0,-a,.28);
+      const petal = light ? new THREE.OctahedronGeometry(1).scale(.05,.02,.028) : new THREE.IcosahedronGeometry(1).scale(.047,.019,.025);
+      t.add(petal,'#fff6e0',.044*cos(a),.315,.044*sin(a),0,-a,.28);
     }
     t.pebble(.034,.034,.034,'#ffac24',0,.323,0);
   } else {
     const reed = kind === 'reed';
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < (light ? 4 : 8); i++) {
       const a = i * 2.4, h = (.55 + .45*rnd()) * (reed ? .92 : .26);
-      const r = .14*rnd(), w = .018;
+      const r = .14*rnd(), w = light ? .03 : .018;
       const blade = new THREE.BufferGeometry();
       blade.setAttribute('position', new THREE.Float32BufferAttribute([
         r,0,-w, r,0,w, r+h*.31,h*.69,w, r+h*.31,h*.69,-w, r+h*.54,h,0
@@ -511,10 +515,10 @@ function plant(scene, uniforms, small, rnd, dockZ, ground, foliage) {
     const woody = ['pine','oak','birch'].includes(kind);
     const wind = woody ? .023 : ['flower','reed','grass','fern'].includes(kind) ? .14 : 0;
     if (!materials.has(wind)) materials.set(wind,outdoorMaterial(uniforms,wind));
-    const variants = woody ? 2 : 1;
+    const meadow = kind==='grass' || kind==='flower', variants = woody || meadow ? 2 : 1; // meadow: near the glass, then beyond it
     for (let v=0;v<variants;v++) {
-      const geometry = woody ? tree(kind,rnd) : kind==='forest' ? distantPine() : groundCover(kind,rnd);
-      const items = list.filter((_,i)=>i%variants===v && (!small || woody || i%3!==1));
+      const geometry = woody ? tree(kind,rnd) : kind==='forest' ? distantPine() : groundCover(kind,rnd,meadow && v===1);
+      const items = list.filter((p,i)=>(meadow ? +(abs(p.x)>8) : i%variants)===v && (!small || woody || i%3!==1));
       const mesh = new THREE.InstancedMesh(geometry, materials.get(wind), items.length);
       mesh.name = 'Alpine '+kind;
       items.forEach(({x,y,z,h,shade,width,angle},i)=>{
@@ -571,7 +575,7 @@ export function buildAlps(scene, sky, small, foliage) {
   scene.add(dock);
   plant(scene,uniforms,small,rnd,dockZ,ground,foliage);
   const reflect = addLake(scene,uniforms,small);
-  return (renderer,camera,dome,sun,s) => {
+  const update = (renderer,camera,dome,sun,s) => {
     uniforms.lightDir.value.subVectors(sun.position,sun.target.position).normalize();
     uniforms.sunlight.value.copy(sun.color).multiplyScalar(sun.intensity*.36);
     uniforms.haze.value.copy(scene.fog.color).lerp(sky.h.value,.22);
@@ -582,4 +586,6 @@ export function buildAlps(scene, sky, small, foliage) {
     boat.rotation.set(.046*sin(1.42*t),.05*cos(.53*t),.019*sin(t));
     reflect(renderer,camera,dome,s);
   };
+  update.resize = reflect.resize;
+  return update;
 }

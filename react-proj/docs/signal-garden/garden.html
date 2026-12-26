@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Taalay, software engineer in Kyrgyzstan</title>
 <meta name="description" content="Mobile apps, creative tools and strange little games by Taalay. Follow Pip the robot through a garden of nine projects.">
+<!--seo-->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M30 57V31' stroke='%235b8a2e' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M30 36C30 18 19 9 3 9c0 17 9 27 27 27ZM30 28C30 12 40 3 57 3c0 16-10 25-27 25Z' fill='%235b8a2e'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 html,body{background:#c9cdc6}
+@font-face{font-family:Archivo;src:url(assets/roboto-flex-cyrillic.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Archivo;src:url(assets/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{--vw:100vw;--u:calc(var(--vw)/1440);--n:max(.82px,min(calc(var(--vw)/1440),calc(100svh/760)));
   --mist:#e9ede4;--ink:#16241a;--night:#141d12;--moss:#4f5c49;--sage:#b4c0ab;--amber:#ffab3d;--side:calc(53*var(--u));--out:cubic-bezier(.16,1,.3,1);
@@ -154,6 +156,7 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
     <button type="button" aria-label="Previous chapter">←</button><button type="button" aria-controls="menu" aria-haspopup="dialog"></button><button type="button" aria-label="Next chapter">→</button>
     <progress aria-label="Tour progress" max="100" value="0"></progress>
   </nav>
+  <a class="lang" href="/ru/" hreflang="ru" lang="ru" title="Русская версия">RU</a>
   <button class="sound-switch" type="button" data-sound aria-label="Garden sound" aria-pressed="false" title="Sound · volume controls in menu">
     <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="silent" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q2.5 3 0 6m3-9q5 6 0 12"/>
@@ -164,7 +167,11 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
 <dialog id="menu" aria-label="Menu" data-lenis-prevent>
   <button class="x" type="button" aria-label="Close menu"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m4 4 12 12M16 4 4 16"/></svg></button>
   <nav><a href="#top">Welcome</a><a href="#career" data-s="2.4" style="--d:0">Journey</a><a href="#tools" data-s="6.5" style="--d:1">Tech stack</a><a href="#projects" data-s="10.5" style="--d:2">Projects</a><a class="stories" href="#projects" data-s="15">Stories</a><a href="#contact" data-s="19.4" style="--d:3">Contact</a></nav>
+  <button id="journal-open">Garden journal</button>
+  <div class="settings">
   <label class="light-choice">Time of day <select data-light aria-label="Time of day"><option value="">Auto</option><option value="0">Dawn</option><option value="4">Day</option><option value="7.5">Rain</option><option value="12">Sunset</option><option value="19.4">Night</option></select></label>
+  <div class="light-choice"><label>Quality <select data-quality><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><small id="quality-status" role="status"></small></div>
+  </div>
   <div class="mixer" role="group" aria-label="Sound settings">
     <button type="button" data-sound aria-pressed="false" aria-label="Garden sound">Sound <span aria-hidden="true"></span></button>
     <label>Music<input type="range" min="0" max="100" data-mix="music"></label>
@@ -173,12 +180,15 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
     <small id="sound-status" role="status"></small>
   </div>
   <p class="shortcuts"><kbd>←</kbd> <kbd>→</kbd> Browse each stop &nbsp; <kbd>Space</kbd> Next section</p>
-  <div class="links"><a class="mode" href="?view=plain">View without 3D</a><a href="../../../files/Aslanbek_Uulu_Taalaybek_CV.pdf">CV</a><a href="https://github.com/TaalayDev">GitHub</a><a href="https://www.linkedin.com/in/taalaydev/">LinkedIn</a><a href="https://t.me/taalay_dev">Telegram</a></div>
+  <div class="links"><a class="lang" href="/ru/" hreflang="ru" lang="ru">Русский</a><a class="mode" href="?view=plain">View without 3D</a><a href="../../../files/Aslanbek_Uulu_Taalaybek_CV.pdf">CV</a><a href="https://github.com/TaalayDev">GitHub</a><a href="https://www.linkedin.com/in/taalaydev/">LinkedIn</a><a href="https://t.me/taalay_dev">Telegram</a></div>
 </dialog>
 
 <div class="story" id="story">
   <div class="stage" id="stage">
     <picture><source media="(max-aspect-ratio:4/5)" srcset="assets/poster-phone.webp"><img src="assets/poster-1024.webp" srcset="assets/poster-1024.webp 1024w, assets/poster-2048.webp 2048w" sizes="100vw" fetchpriority="high" alt="Pip, a small round white robot with a seedling on its head, waves from behind a stone counter in a glass greenhouse below snowy mountains."></picture>
+    <button hidden id="treasure"></button>
+    <button hidden id="terrace-scope"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="glass" cx="24" cy="24" r="20"/><g class="zoomed"><circle cx="11" cy="17" r="1"/><circle cx="37" cy="33" r="1.1"/><circle cx="16" cy="35" r=".8"/><circle cx="34" cy="12" r=".9"/><path d="M28 14A10 10 0 1 0 34 28A11 11 0 0 1 28 14Z"/></g><path class="glint" d="M9 20A16 16 0 0 1 20 9"/><circle class="brass" cx="24" cy="24" r="21"/></svg><span><b>Telescope</b><small>8 sights tonight</small></span></button>
+    <output id="discovery-note" role="status"></output>
     <canvas id="c" aria-hidden="true"></canvas>
     <div class="shade foot"></div><div class="shade fog"></div><div class="shade l"></div><div class="shade r"></div>
     <header class="panel hero">
@@ -223,6 +233,7 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
 </div>
 
 <main>
+<!--project-->
   <section class="sec" id="career" style="background:#f3f5ef">
     <div class="head"><h2>Where I've worked</h2></div>
     <ol class="jobs">
@@ -288,6 +299,40 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
   <label class="dial" title="Time of day"><select data-light aria-label="Time of day"><option value="">Auto</option><option value="0">Dawn</option><option value="4">Day</option><option value="7.5">Rain</option><option value="12">Sunset</option><option value="19.4">Night</option></select><svg viewBox="0 0 44 25" aria-hidden="true"><path d="M3 23a19 19 0 0 1 38 0" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/><g id="orb"><circle r="5.5" fill="#ffab3d"/><circle id="bite" cx="9" cy="-3" r="5" fill="#141d12" opacity="0"/></g></svg></label>
 </div>
 <div class="grain"></div>
+<dialog id="journal" aria-labelledby="journal-title" data-lenis-prevent>
+  <article>
+    <button class="dismiss" aria-label="Close journal">×</button>
+    <h2 id="journal-title">Garden journal</h2>
+    <p id="journal-help"></p>
+    <div id="collection"></div>
+    <div class="nursery">
+      <svg id="bloom" viewBox="0 0 120 116" aria-label="Pip’s plant" role="img">
+        <g class="drops" fill="#369acc" opacity="1">
+          <circle cx="22" cy="21" r="3" opacity="0"/><circle cx="98" cy="16" r="3" opacity="0"/>
+          <circle cx="38" cy="24" r="3" opacity="0"/><circle cx="84" cy="19" r="3" opacity="0"/>
+        </g>
+        <g class="shoot">
+          <path d="M60 84V26" stroke="#337259" stroke-width="4"/>
+          <path d="M60 70Q20 70 23 44Q56 43 60 70M60 57Q64 27 98 33Q94 58 60 57" fill="#56a16b"/>
+          <g class="bud" fill="#ffac37"><circle cx="60" cy="13" r="12"/><circle cx="47" cy="25" r="12"/><circle cx="73" cy="25" r="12"/><circle cx="60" cy="37" r="12"/><circle cx="60" cy="25" r="9" fill="#853623"/></g>
+        </g>
+        <path d="M34 80H86L78 112H42Z" fill="#bc5932"/><rect x="29" y="75" width="62" height="11" rx="4" fill="#ec8751"/>
+      </svg>
+      <button id="water"></button>
+    </div>
+    <button id="scope-open">Terrace telescope ↗</button>
+    <button id="night"></button><p id="night-help"></p>
+  </article>
+</dialog>
+<dialog id="telescope" aria-label="Telescope" data-lenis-prevent>
+  <button class="dismiss" aria-label="Close telescope">×</button>
+  <div class="eyepiece"><div class="scale"></div><canvas role="img"></canvas><svg class="reticle" viewBox="0 0 200 200" aria-hidden="true"><path d="M100 14V72M100 128V186M14 100H72M128 100H186"/></svg></div>
+  <div class="sights">
+    <div role="status"><h2></h2><p class="fact"></p></div>
+    <div class="power"><button type="button" data-zoom="0.714" aria-label="Zoom out">−</button><output></output><button type="button" data-zoom="1.4" aria-label="Zoom in">+</button><span>Drag to explore</span></div>
+    <ul></ul>
+  </div>
+</dialog>
 <dialog id="project-view" aria-labelledby="project-title" data-lenis-prevent>
   <article>
     <header><span class="index"></span><span class="platform"></span><button type="button" class="dismiss" autofocus aria-label="Close project">×</button></header>
@@ -302,12 +347,13 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
 
 <script type="module">
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], root = document.documentElement, body = document.body;
+const words = JSON.parse($('#dictionary')?.textContent ?? '{}'), t = text => words[text] ?? text;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => (x = clamp(x), x * x * (3 - 2 * x));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, narrow = matchMedia('(max-width:820px),(max-aspect-ratio:4/5)');
 const story = $('#story'), hero = $('.hero'), h1 = $('h1'), fin = $('.fin'), sts = $$('[data-st]'), items = $$('.st li'), shade = { l: $('.shade.l'), r: $('.shade.r'), fog: $('.shade.fog') };
 const STATIONS = [[1.75, 2.05, 5.35, 5.65], [5.95, 6.25, 8.95, 9.25], [9.95, 10.25, 13.45, 13.75], [14.45, 14.75, 17.3, 17.6]], STOPS = [0, 2.4, 5.15, 6.5, 10.5, 15, 19.4];
 const win = (s, [a, b, c, d]) => ease((s - a) / (b - a)) * (1 - ease((s - c) / (d - c)));
-let controls, END = 19.4, lenis = null, live = null, on = -1, now = 0;
+let updateJournal, controls, END = 19.4, lenis = null, live = null, on = -1, now = 0;
 
 /* sizes */
 const fit = () => {
@@ -320,6 +366,7 @@ fit(); addEventListener('resize', fit); document.fonts.ready.then(fit);
 const seen = (el, o) => { el.style.opacity = o; el.style.visibility = o > .02 ? 'visible' : 'hidden'; };
 function ui(s, beat, pods, camera, light = s) {
   controls?.update(s,beat);
+  updateJournal?.(s);
   body.classList.toggle("after-dark",light>15.5);
   now = s; const phone = narrow.matches;
   const h = 1 - ease((s - .4) / .5), f = ease((s - 18.25) / .45); seen(hero, h); h1.style.transform = `translateY(${-s * .4 * innerHeight * .94}px)`;
@@ -380,10 +427,10 @@ addEventListener('keydown', e => {
 
 /* the guided tour */
 let touring = false; const tour = $('.tour');
-function stopTour() { if (!touring) return; touring = false; body.classList.remove('touring'); tour.querySelector('.lbl').textContent = 'Follow Pip'; lenis?.scrollTo(scrollY, { immediate: true }); }
+function stopTour() { if (!touring) return; touring = false; body.classList.remove('touring'); tour.querySelector('.lbl').textContent = t('Follow Pip'); lenis?.scrollTo(scrollY, { immediate: true }); }
 tour.onclick = () => {
   if (touring) return stopTour(); if (!lenis) return hop(1);
-  touring = true; body.classList.add('touring'); tour.querySelector('.lbl').textContent = 'Pause tour';
+  touring = true; body.classList.add('touring'); tour.querySelector('.lbl').textContent = t('Pause tour');
   lenis.scrollTo(stopY(END), { duration: Math.max(2, 86 * (1 - at() / END)), easing: t => t, onComplete: stopTour });
 };
 for (const ev of ['wheel', 'touchstart', 'pointerdown']) addEventListener(ev, e => { if (!e.target.closest?.('.tour')) stopTour(); }, { passive: true });
@@ -391,12 +438,13 @@ for (const ev of ['wheel', 'touchstart', 'pointerdown']) addEventListener(ev, e 
 /* menu and in-page links */
 const menu = $('#menu'), burger = $('.burger');
 burger.onclick = () => { menu.showModal(); burger.setAttribute('aria-expanded', 'true'); lenis?.stop(); }; $('.x').onclick = () => menu.close();
-menu.addEventListener('close', () => { burger.setAttribute('aria-expanded', 'false'); lenis?.start(); });
+menu.addEventListener('close', () => { burger.setAttribute('aria-expanded', 'false'); if (!document.querySelector('dialog[open]')) lenis?.start(); });
 $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); if (menu.open) { menu.close(); lenis?.start(); } const id = a.getAttribute('href'); requestAnimationFrame(() => go(id === '#top' ? 0 : a.dataset.s && !flat ? stopY(+a.dataset.s) : topOf($(id)))); }));
 $('.hello').onclick = () => live?.hello();
 
 /* opening */
-if (!calm && scrollY < 40 && !location.hash) {
+const linked = root.dataset.project ?? new URLSearchParams(location.search).get('project'); // a direct link to one project
+if (!calm && scrollY < 40 && !location.hash && !linked) {
   body.classList.add('pre'); let done = false;
   const open = () => {
     if (done) return; done = true; body.classList.remove('pre');
@@ -409,16 +457,24 @@ if (!calm && scrollY < 40 && !location.hash) {
 
 /* the live garden */
 addEventListener('scroll', chrome, { passive: true });
-const giveUp = () => { controls = null; flat = true; root.classList.add('flat'); hero.style.cssText = ''; h1.style.transform = ''; sts.concat(fin).forEach(e => e.style.cssText = ''); chrome(); };
+const giveUp = () => { controls = null; flat = true; root.classList.add('flat'); hero.style.cssText = ''; h1.style.transform = ''; sts.concat(fin).forEach(e => e.style.cssText = ''); chrome();
+  if (linked) ($('#project') ?? $('#projects')).scrollIntoView();
+};
+// Changing the language keeps your place in the garden.
+const PLACE = 'signal-garden.place', place = (() => { try { const s = sessionStorage.getItem(PLACE); sessionStorage.removeItem(PLACE); return s === null ? null : +s; } catch { return null; } })();
+$$('a.lang').forEach(a => a.addEventListener('click', () => { try { if (!flat && scrollY > 40) sessionStorage.setItem(PLACE, at()); } catch {} }));
 try {
   if (new URLSearchParams(location.search).get('view') === 'plain') {
-    $('.mode').textContent = 'View in 3D';
+    $('.mode').textContent = t('View in 3D');
     $('.mode').href = location.pathname;
     giveUp();
     if (location.hash === '#career') $('#career').scrollIntoView();
   } else {
     if (navigator.connection?.saveData || !document.createElement('canvas').getContext('webgl2')) throw new Error('The live garden is off here, showing the still picture.');
-    const [scene, {projectPanel}] = await Promise.all([import('./garden-tour.js'), import('./projects.js')]); END = scene.END;
+    const [scene, {projectPanel, slugs}] = await Promise.all([import('./garden-tour.js'), import('./projects.js')]); END = scene.END;
+    const project = slugs.indexOf(linked), stop = scene.BEATS[11 + project];
+    if (project >= 0) scrollTo({ top: stopY((stop.a + stop.b) / 2), behavior: 'instant' });
+    else if (place) scrollTo({ top: stopY(place), behavior: 'instant' });
     if (!calm) import('lenis').then(({default: Lenis})=>{
       if (flat) return;
       lenis = new Lenis({ lerp: .085, smoothWheel: true, wheelMultiplier: 1 });
@@ -430,8 +486,15 @@ try {
       go(stopY(s), Math.min(1.5,.48 + Math.abs(at()-s)*.1));
     });
     const g = await scene.start($('#c'), ui, t => { lenis?.raf(t); chrome(); }, i=>open(i), controls.select);
-    open = projectPanel(g.select, ()=>{ stopTour(); lenis?.stop(); }, ()=>lenis?.start());
+    const journal = scene.discoveries({
+      jump:s=>go(stopY(s)), react:g.reward,
+      pause:()=>{stopTour();lenis?.stop()}, resume:()=>lenis?.start()
+    });
+    updateJournal = journal.frame;
+    updateJournal(now);
+    open = projectPanel(i=>{g.select(i);journal.visit(i)}, ()=>{ stopTour(); lenis?.stop(); }, ()=>lenis?.start());
     live = g; root.classList.add('ready');
+    if (project >= 0) open(project, 'replace');
     if (new URLSearchParams(location.search).has('debug')) window.garden = { g, stopY, lenis: () => lenis };
   }
 } catch (e) { console.info(e.message); giveUp(); }

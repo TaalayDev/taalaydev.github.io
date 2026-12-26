@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 // These diagrams illustrate the selected stack without loading another runtime.
 const examples = [
   ['Compose a screen', 'Three controls slide into a phone layout.',
@@ -33,12 +34,12 @@ export function tourControls(beats, navigate) {
       const [title,description,art] = examples[i-6];
       const sample = document.createElement('span');
       sample.className = 'sample';
-      sample.innerHTML = `<svg viewBox="0 0 84 52" aria-hidden="true">${art}</svg><span>${title}<span class="sr">${description}</span></span>`;
+      sample.innerHTML = `<svg viewBox="0 0 84 52" aria-hidden="true">${art}</svg><span>${t(title)}<span class="sr">${t(description)}</span></span>`;
       button.querySelector('.more > span').append(sample);
     }
   });
 
-  const chapters = ['Welcome','Journey','Tech stack','Projects','Stories','Contact'];
+  const chapters = ['Welcome','Journey','Tech stack','Projects','Stories','Contact'].map(name => t(name));
   const starts = [0,1.75,5.95,9.95,14.45,18.25];
   const targets = [0,stops[0],stops[6],stops[11],stops[16],19.4];
   const nav = document.querySelector('.chapters');
@@ -55,9 +56,9 @@ export function tourControls(beats, navigate) {
     if (index !== chapter || !current.textContent) {
       chapter = index;
       current.textContent = chapters[index];
-      current.setAttribute('aria-label', chapters[index] + ', open chapters');
-      back.setAttribute('aria-label','Back to '+chapters[Math.max(0,index-1)]);
-      next.setAttribute('aria-label','Go to '+chapters[(index+1)%targets.length]);
+      current.setAttribute('aria-label', chapters[index] + ', ' + t('open chapters'));
+      back.setAttribute('aria-label',t('Previous chapter')+': '+chapters[Math.max(0,index-1)]);
+      next.setAttribute('aria-label',t('Next chapter')+': '+chapters[(index+1)%targets.length]);
       links.forEach((link,i) => {
         if (i === index) link.setAttribute('aria-current','step');
         else link.removeAttribute('aria-current');

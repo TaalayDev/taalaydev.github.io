@@ -14,37 +14,15 @@ else
 fi
 "${compiler[@]}" "$src"/{garden-tour.js,projects.js,projects.css} \
   --bundle --format=esm --target=es2022 --minify --external:three --outdir="$out"
-# Preserve relative URLs in the development page and namespace production assets.
-node - "$src" "$out" <<'JS'
-const fs = require('node:fs');
-const [src, out] = process.argv.slice(2);
-const read = file => fs.readFileSync(file, 'utf8');
-const prefix = 'static/garden/';
-const paths = text => text.replaceAll('assets/', prefix + 'assets/');
-for (const module of ['garden-tour.js', 'projects.js']) {
-  const file = out + '/' + module;
-  fs.writeFileSync(file, paths(read(file)));
-}
-const html = paths(read(src + '/garden.html'))
-  .replaceAll('../../../files/', '/files/')
-  .replace('href="projects.css"', 'href="' + prefix + 'projects.css"')
-  .replace("import('./garden-tour.js')", "import('./" + prefix + "garden-tour.js')")
-  .replace("import('./projects.js')", "import('./" + prefix + "projects.js')");
-fs.writeFileSync('build/index.html', html);
-fs.cpSync(src + '/assets', out + '/assets', {
-  recursive: true,
-  filter: file => !/\/(README\.md|three-entry\.js|\.DS_Store)$/.test(file)
-});
-const files = ['index.html', ...fs.readdirSync(out, { recursive: true })
-  .filter(file => fs.statSync(out + '/' + file).isFile())
-  .map(file => prefix + file).sort()];
-fs.writeFileSync('build/asset-manifest.json', JSON.stringify({
-  files: Object.fromEntries(files.map(file => [file, '/' + file])),
-  entrypoints: ['index.html']
-}, null, 2) + '\n');
-JS
+# Write the English and Russian pages, one page per project, and the sitemap.
+node garden-tools/build-pages.mjs "$src" build
 
 mkdir -p ../static/garden
+# The uncompressed models are sources only; remove copies left by earlier builds.
+rm -f ../static/garden/assets/{garden,journey,pip-hover}.glb ../static/garden/assets/garden.json
 cp -R "$out/." ../static/garden/
-cp build/asset-manifest.json build/index.html ../
+mkdir -p ../ru ../projects
+cp -R build/ru/. ../ru/
+cp -R build/projects/. ../projects/
+cp build/{asset-manifest.json,index.html,sitemap.xml} ../
 echo "Signal Garden built and copied to the GitHub Pages root."

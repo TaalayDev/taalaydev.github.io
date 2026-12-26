@@ -3,6 +3,7 @@ import * as T from 'three';
 const {damp} = T.MathUtils;
 const seconds = () => performance.now()/1000;
 const faces = {
+  star: ['00100','10101','01110','11111','01110','01010'],
   delighted: ['00100','01110','11011','10001'],
   heart: ['01010','11111','11111','01110','00100'],
   amazed: ['01110','11011','10001','10001','11011','01110'],
@@ -71,7 +72,7 @@ export function companion({sound,pip,eyes,head,sprout,calm,redraw}) {
     sound?.greet(part);
     wake();
     count=seconds()-lastTap<2.1 ? count+1 : 1; lastTap=seconds();
-    reaction=count>=3?'card':part==='sprout'?'adjust':part==='head'?'heart':part==='hand'?'delighted':'wink';
+    reaction=part==='star'?'star':part==='bloom'?'heart':count>=3?'card':part==='sprout'?'adjust':part==='head'?'heart':part==='hand'?'delighted':'wink';
     if(reaction==='card') count=0;
     until=seconds()+(reaction==='card'?7:2.3);
     redraw();

@@ -33,7 +33,7 @@ export function mobileFoliage() {
     instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     instanceColor.setUsage(THREE.DynamicDrawUsage);
     batches.push({ mesh, bounds, matrices: instanceMatrix.array.slice(),
-      colors: instanceColor.array.slice(), indices: new Int32Array(count).fill(-1) });
+      colors: instanceColor.array.slice(), indices: new Int32Array(count).fill(-1), keep: count });
   }
 
   function update(camera) {
@@ -42,10 +42,10 @@ export function mobileFoliage() {
     if (matrix.equals(previous)) return;
     previous.copy(matrix);
     frustum.setFromProjectionMatrix(matrix);
-    for (const {mesh, bounds, matrices, colors, indices} of batches) {
+    for (const {mesh, bounds, matrices, colors, indices, keep} of batches) {
       const {instanceMatrix, instanceColor} = mesh;
       let count = 0, changed = false;
-      for (let i = 0; i < indices.length; i++) {
+      for (let i = 0; i < keep; i++) {
         sphere.center.fromArray(bounds, 4*i);
         sphere.radius = bounds[4*i+3];
         if (!frustum.intersectsSphere(sphere)) continue;
@@ -62,5 +62,13 @@ export function mobileFoliage() {
       if (changed) instanceMatrix.needsUpdate = instanceColor.needsUpdate = true;
     }
   }
-  return { add, update };
+  // Draw only the first part of a batch. False when the mesh is not one of ours.
+  function keep(mesh, share) {
+    const batch = batches.find(b => b.mesh === mesh);
+    if (!batch) return false;
+    batch.keep = Math.ceil(batch.indices.length * share);
+    previous.elements.fill(0);
+    return true;
+  }
+  return { add, update, keep };
 }
