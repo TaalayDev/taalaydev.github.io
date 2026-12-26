@@ -154,11 +154,23 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
     <button type="button" aria-label="Previous chapter">←</button><button type="button" aria-controls="menu" aria-haspopup="dialog"></button><button type="button" aria-label="Next chapter">→</button>
     <progress aria-label="Tour progress" max="100" value="0"></progress>
   </nav>
+  <button class="sound-switch" type="button" data-sound aria-label="Garden sound" aria-pressed="false" title="Sound · volume controls in menu">
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="silent" d="m16 10 5 5m0-5-5 5"/><path class="audible" d="M16 9q2.5 3 0 6m3-9q5 6 0 12"/>
+    </svg>
+  </button>
   <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 7h16M2 13h16"/></svg></button>
 </div>
 <dialog id="menu" aria-label="Menu" data-lenis-prevent>
   <button class="x" type="button" aria-label="Close menu"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m4 4 12 12M16 4 4 16"/></svg></button>
   <nav><a href="#top">Welcome</a><a href="#career" data-s="2.4" style="--d:0">Journey</a><a href="#tools" data-s="6.5" style="--d:1">Tech stack</a><a href="#projects" data-s="10.5" style="--d:2">Projects</a><a class="stories" href="#projects" data-s="15">Stories</a><a href="#contact" data-s="19.4" style="--d:3">Contact</a></nav>
+  <div class="mixer" role="group" aria-label="Sound settings">
+    <button type="button" data-sound aria-pressed="false" aria-label="Garden sound">Sound <span aria-hidden="true"></span></button>
+    <label>Music<input type="range" min="0" max="100" data-mix="music"></label>
+    <label>Nature<input type="range" min="0" max="100" data-mix="nature"></label>
+    <label>Effects<input type="range" min="0" max="100" data-mix="effects"></label>
+    <small id="sound-status" role="status"></small>
+  </div>
   <p class="shortcuts"><kbd>←</kbd> <kbd>→</kbd> Browse each stop &nbsp; <kbd>Space</kbd> Next section</p>
   <div class="links"><a class="mode" href="?view=plain">View without 3D</a><a href="/files/Aslanbek_Uulu_Taalaybek_CV.pdf">CV</a><a href="https://github.com/TaalayDev">GitHub</a><a href="https://www.linkedin.com/in/taalaydev/">LinkedIn</a><a href="https://t.me/taalay_dev">Telegram</a></div>
 </dialog>

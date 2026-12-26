@@ -105,3 +105,39 @@ html.inspecting { overflow:hidden }
   .fin h2 { font-size:30px }
   .fin p { font-size:15px }
 }
+
+/* The mixer is available only with the interactive garden. */
+.sound-switch,.mixer,.audible { display:none }
+.ready.has-audio .sound-switch {
+  display:grid; place-items:center; top:calc(8*var(--n)); right:calc(121*var(--n));
+  width:max(44px,calc(50*var(--n))); aspect-ratio:1; background:var(--mist); color:var(--ink); border-radius:50%
+}
+.ready.has-audio .see { right:calc(139*var(--n) + max(44px,50*var(--n))) }
+.ready.has-audio .sound-switch[aria-pressed=true],.ready.has-audio .sound-switch:hover { background:var(--amber) }
+[aria-pressed=true] .silent { display:none }
+[aria-pressed=true] .audible { display:block }
+.ready.has-audio .mixer { display:flex; align-items:center; flex-wrap:wrap; gap:10px 24px; max-width:760px }
+.mixer button { background:var(--ink); color:var(--mist); font-weight:620; border-radius:28px; padding:0 16px; min-height:44px; font-size:15px }
+.mixer button span::after { content:'off' }
+.mixer button[aria-pressed=true] { background:var(--amber); color:var(--ink) }
+.mixer button[aria-pressed=true] span::after { content:'on' }
+.mixer label { display:grid; gap:2px; font-size:14px; font-weight:620 }
+.mixer input { accent-color:var(--ink); height:26px; width:clamp(88px,12vw,152px); cursor:pointer }
+#sound-status:empty { display:none }
+.ready.has-audio #menu { gap:clamp(14px,3svh,32px) }
+.ready.has-audio #menu nav a { font-size:clamp(30px,min(6vw,8.5svh),85px) }
+@media (max-width:820px),(max-aspect-ratio:4/5) {
+  .ready.has-audio .sound-switch { top:12px; left:20px; right:auto; width:46px }
+  .ready.has-audio .logo { display:none }
+  .ready.has-audio .chapters { left:auto; right:74px }
+  .ready.has-audio .mixer { display:grid; gap:4px; grid-template-columns:1fr }
+  .mixer button { justify-self:start; margin-bottom:5px }
+  .mixer label { display:flex; align-items:center; justify-content:space-between; min-height:36px }
+  .mixer input { width:68%; height:34px }
+  .ready.has-audio #menu nav a { font-size:min(10vw,7svh) }
+}
+@media (max-width:340px) {
+  .ready.has-audio .sound-switch { left:8px }
+  .ready.has-audio .chapters { right:66px }
+  .ready.has-audio .burger { right:10px }
+}

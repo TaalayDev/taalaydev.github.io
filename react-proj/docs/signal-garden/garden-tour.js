@@ -1,3 +1,4 @@
+import { gardenSound } from './garden-sound.js';
 export { tourControls } from './tour-controls.js';
 import { mobileFoliage } from './mobile-foliage.js';
 import { skyMaterial, wildlife } from './atmosphere.js';
@@ -237,7 +238,10 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   const detail = {index:-1, open:false, zoom:0};
   function select(index) {
     detail.open = index>=0;
-    if (detail.open) detail.index=index;
+    if (detail.open) {
+      detail.index=index;
+      sound?.project(index,focus[11+index]);
+    }
     redraw();
   }
   /* ───────── the career tree: grows one bough per job ───────── */
@@ -288,7 +292,8 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   pip.updateMatrixWorld(true);
   const inv = chest.matrixWorld.clone().invert(), cp = o => o.getWorldPosition(V()).applyMatrix4(inv), cq = o => { const p = V(), k = new THREE.Quaternion(), s = V(); inv.clone().multiply(o.matrixWorld).decompose(p, k, s); return k; };
   const arms = ['L', 'R'].map(s => { const u = J('upper_' + s), f = J('fore_' + s), w = J('wrist_' + s), gr = J('grip_' + s), S = cp(u), E = cp(f), W = cp(w), G = cp(gr); return { s: s === 'L' ? 1 : -1, u, f, w, S, a: E.clone().sub(S), b: W.clone().sub(E), h: G.clone().sub(W).normalize(), qp: cq(u.parent).invert(), qu: cq(u), qf: cq(f), qw: cq(w), t: V((s === 'L' ? 1 : -1) * .46, .86, .3), d: V(0, -.6, .8).normalize() }; });
-  const friend = companion({pip,eyes,head:headJ,sprout,calm,redraw:()=>redraw()});
+  const sound = gardenSound();
+  const friend = companion({sound,pip,eyes,head:headJ,sprout,calm,redraw:()=>redraw()});
   const pose = friend.state;
   const targets = [
     ...pods.map(p=>[p.g]),
@@ -367,7 +372,12 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     for (const f of feet) if (f.t < 1) {
       f.t = Math.min(1, f.t + dt / f.d); const y = f.b.y; aim(f, (1 - f.t) * f.d); f.b.y = y; if (!f.sure && f.t > .55) { f.b.y = groundAt(f.b.x, f.b.z); f.sure = true; }
       const e = f.t * f.t * (3 - 2 * f.t), w = Math.sin(Math.PI * f.t); f.p.lerpVectors(f.a, f.b, e); f.p.y = f.a.y + (f.b.y - f.a.y) * Math.min(1, e * 1.5) ; f.up = w * (.055 + .05 * clamp(v / 1.5) + Math.abs(f.b.y - f.a.y) * .35);
-      f.tip = clamp(v / .8) * (f.t < .5 ? .55 * Math.sin(Math.PI * f.t * 2) : -.32 * Math.sin(Math.PI * (f.t - .5) * 2)); f.yaw = f.ya + wrap(S.yaw + f.k * .14 - f.ya) * e; if (f.t === 1) f.p.y = groundAt(f.p.x, f.p.z), f.up = f.tip = 0;
+      f.tip = clamp(v / .8) * (f.t < .5 ? .55 * Math.sin(Math.PI * f.t * 2) : -.32 * Math.sin(Math.PI * (f.t - .5) * 2)); f.yaw = f.ya + wrap(S.yaw + f.k * .14 - f.ya) * e;
+      if (f.t === 1) {
+        f.p.y = groundAt(f.p.x, f.p.z);
+        f.up = f.tip = 0;
+        if (pip.visible && pose.sit < .1 && !detail.open) sound?.foot(f.p,f.k);
+      }
     }
     if (feet.every(f => f.t === 1)) { // both feet down: the one left furthest behind goes next
       const late = f => { heel(f, spot); return v > .12 ? ((spot.x - f.p.x) * vx + (spot.z - f.p.z) * vz) / v : Math.hypot(spot.x - f.p.x, spot.z - f.p.z) + Math.abs(wrap(S.yaw + f.k * .14 - f.yaw)) * .2; };
@@ -561,6 +571,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     updateAlps(renderer, camera, dome, sun, s);
     if (bloom) bloom.strength = .16 + n * .22;
     composer ? composer.render(dt) : renderer.render(scene, camera);
+    sound?.frame(s,beat,camera,pip,pod);
     onFrame(s, beat, pods, camera);
   }
   let last = performance.now(), run = true, slow = 0, frames = 0, lifts = 0; const top = dpr;

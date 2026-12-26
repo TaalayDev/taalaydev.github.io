@@ -39,7 +39,7 @@ function pixelEyes(eyes) {
   };
 }
 
-export function companion({pip,eyes,head,sprout,calm,redraw}) {
+export function companion({sound,pip,eyes,head,sprout,calm,redraw}) {
   const drawEyes=pixelEyes(eyes);
   const sign = new T.Group();
   const board = new T.Mesh(new T.BoxGeometry(.72,.72,.045),new T.MeshStandardMaterial({color:'#c18343'}));
@@ -68,6 +68,7 @@ export function companion({pip,eyes,head,sprout,calm,redraw}) {
     scrollTime=seconds(); lastScroll=scrollY;
   },{passive:true});
   function touch(part) {
+    sound?.greet(part);
     wake();
     count=seconds()-lastTap<2.1 ? count+1 : 1; lastTap=seconds();
     reaction=count>=3?'card':part==='sprout'?'adjust':part==='head'?'heart':part==='hand'?'delighted':'wink';
