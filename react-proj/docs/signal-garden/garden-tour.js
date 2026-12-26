@@ -1,3 +1,4 @@
+import { daylightControls, greenhouse } from './greenhouse.js';
 import { gardenSound } from './garden-sound.js';
 export { tourControls } from './tour-controls.js';
 import { mobileFoliage } from './mobile-foliage.js';
@@ -116,7 +117,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
           transformed.x += sin(uT * 1.1 + ip.x * 1.7 + ip.z * .9) * bend; transformed.z += cos(uT * .9 + ip.x + ip.z * 1.3) * bend * .7;
         #endif`);
       // a little sunlight glows through every leaf
-      s.fragmentShader = 'uniform float uS;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1.15, 1.1, .5) * .20 * uS;');
+      s.fragmentShader = 'uniform float uS;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(.018,.15,.09) * (1.-smoothstep(.18,.45,uS)) * smoothstep(.35,.8,diffuseColor.g) + diffuseColor.rgb * vec3(1.15, 1.1, .5) * .20 * uS;');
     };
     return m;
   };
@@ -170,6 +171,8 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   }
   const pane = node('g_glass'); pane.material = glass('.025', '.22'); pane.castShadow = pane.receiveShadow = false; scene.add(pane);
   const skyU = { orb: { value: V() }, overcast: { value: 0 }, z: { value: new THREE.Color() }, m: { value: new THREE.Color() }, h: { value: new THREE.Color() }, g: { value: new THREE.Color() }, n: { value: 0 }, uT: time };
+  greenhouse(scene,pane,skyU);
+  const daylight = daylightControls(()=>redraw());
   const waterPlants = furnish(scene, time, skyU.n, small);
   const foliage = small ? mobileFoliage() : null;
   const updateAlps = buildAlps(scene, skyU, small, foliage);
@@ -295,6 +298,17 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
   const sound = gardenSound();
   const friend = companion({sound,pip,eyes,head:headJ,sprout,calm,redraw:()=>redraw()});
   const pose = friend.state;
+  let preview = -1, returning = false;
+  const greetingEnd = performance.now()/1000+6;
+  try {
+    returning = localStorage.getItem('garden.visited') === 'yes';
+    localStorage.setItem('garden.visited','yes');
+  } catch {}
+  document.querySelectorAll('.apps li').forEach(row=>{
+    row.onpointerenter=e=>{ if(e.pointerType==='mouse') preview=Number(row.dataset.i); };
+    row.onfocusin=()=>{preview=Number(row.dataset.i)};
+    row.onpointerleave=row.onfocusout=()=>{preview=-1};
+  });
   const targets = [
     ...pods.map(p=>[p.g]),
     ...years.map(y=>[y.g]),
@@ -304,7 +318,8 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     i=>i<pods.length ? openProject(i) : selectStop(i-pods.length),
     i=>!detail.open && (i<5 ? S.s>9.9 && S.s<13.9 :
       i<pods.length ? S.s>14.35 && S.s<17.7 :
-      i<pods.length+years.length ? S.s>1.75 && S.s<5.65 : S.s>5.95 && S.s<9.25));
+      i<pods.length+years.length ? S.s>1.75 && S.s<5.65 : S.s>5.95 && S.s<9.25),
+    i=>{ preview=Number.isInteger(i) && i<pods.length ? 11+i : -1; });
   const off = chest.worldToLocal(pip.localToWorld(V(0, 0, 0))); // Pip's own origin, in chest space
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
   const wavePose = new THREE.Quaternion();
@@ -477,9 +492,11 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     /* Pip travels */
     const shown = S.beat >= 0 && portrait && s > 6 ? focus[S.beat].x - pipX(s) : 0; // on phones he steps closer to the far plants
     S.px = damp(S.px, Math.sign(shown) * .55 * clamp((Math.abs(shown) - 1.1) / 1.2), 3, dt);
-    const nx = damp(S.x, pipX(s) + S.px, 7, dt), nz = damp(S.z, pipZ(s), 7, dt), vx = (nx - S.x) / Math.max(dt, .001), vz = (nz - S.z) / Math.max(dt, .001), v = Math.hypot(vx, vz); S.x = nx; S.z = nz; S.sp = damp(S.sp, Math.min(v, 3), 6, dt);
+    const nx = damp(S.x, pipX(s) + S.px, 7+pose.startle*4, dt), nz = damp(S.z, pipZ(s), 7+pose.startle*4, dt), vx = (nx - S.x) / Math.max(dt, .001), vz = (nz - S.z) / Math.max(dt, .001), v = Math.hypot(vx, vz); S.x = nx; S.z = nz; S.sp = damp(S.sp, Math.min(v, 3), 6, dt);
     const go = ease((S.sp - .12) / .5); let beat = BEATS.findIndex(b => s >= b.a - .12 && s < b.b); if (go > .6 && !portrait) beat = -1; S.beat = beat;
-    const pod = beat >= 0 ? focus[beat] : null, u = pod ? clamp((s - BEATS[beat].a) / (BEATS[beat].b - BEATS[beat].a)) : 0;
+    const pointing = preview>=11 && !detail.open &&
+      (preview<16 ? s>9.9 && s<13.9 : s>14.35 && s<17.7);
+    const pod = pointing ? focus[preview] : beat >= 0 ? focus[beat] : null, u = beat>=0 ? clamp((s - BEATS[beat].a) / (BEATS[beat].b - BEATS[beat].a)) : 0;
     const toCam = Math.atan2(camera.position.x - S.x, camera.position.z - S.z); let want = toCam; const hello = now < S.wave;
     friend.step(dt,t,s,go,hello,S.mx,S.my,detail.open);
     pip.visible=zoom<.42;
@@ -489,14 +506,14 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     S.lift = damp(S.lift, go, 6, dt); const base = walk(dt, vx, vz, v), fwd = clamp((vx * Math.sin(S.yaw) + vz * Math.cos(S.yaw)) / 3, -1, 1), sway = clamp(wrap(want - S.yaw), -1, 1);
     S.fw = damp(S.fw, fwd, 4, dt); S.sw = damp(S.sw, sway, 4, dt); pip.position.set(S.x, S.py-.41*pose.sit+.042*pose.startle, S.z+.335*pose.sit); pip.rotation.set(0, S.yaw, 0);
     const stance = feet[0].t < 1 ? -feet[0].up : feet[1].t < 1 ? feet[1].up : 0; S.roll = damp(S.roll, stance, 12, dt); // weight shifts over the standing foot
-    waist.rotation.set(S.fw * .10, 0, -S.sw * .04 + S.roll * .55 + Math.sin(t * 1.1) * .008); chest.position.y = chestY + Math.sin(t * 1.5 - .5) * .003;
+    waist.rotation.set(S.fw * .10 + pose.startle*.17, 0, -S.sw * .04 + S.roll * .55 + Math.sin(t * 1.1) * .008); chest.position.y = chestY + Math.sin(t * 1.5 - .5) * .003;
     headJ.position.y = headY + Math.sin(t * 1.5 - .9) * .009 + S.lift * .012;
 
     pool.position.set(S.x, base + .02, S.z); pool.material.uniforms.k.value = .16;
     pip.updateMatrixWorld(true);
 
     /* gaze: at the plant first, then at you */
-    const see = hello ? tmp.copy(camera.position) : pod && (u < .42 || (u > .7 && u < .85)) ? tmp.copy(pod) : s > 18.3 && Math.sin(t * .6) > .1 ? tmp.set(-3, 14, -60) : tmp.copy(camera.position);
+    const see = hello ? tmp.copy(camera.position) : pod && (pointing || u < .42 || (u > .7 && u < .85)) ? tmp.copy(pod) : s > 18.3 && Math.sin(t * .6) > .1 ? tmp.set(-3, 14, -60) : tmp.copy(camera.position);
     const local = pip.worldToLocal(see.clone()).sub(V(0, 1.65, 0)), hy = clamp(Math.atan2(local.x, local.z), -1.05, 1.05) * (1 - go * .75), hp = clamp(-Math.atan2(local.y, Math.hypot(local.x, local.z)), -.42, .3);
     const follow = (1-pose.show)*(1-pose.sleep);
     S.hy = damp(S.hy, (hy+pose.lookX*.43+pose.inspect*.48)*follow*(1-pose.adjust*.85), 5, dt);
@@ -515,9 +532,14 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
         if (A.s === side) { T.copy(sh).addScaledVector(d, Math.min(.285, Math.max(.2, p.distanceTo(sh) - .34)) + .012 * Math.sin(t * 2.6)); T.y += .02 * Math.sin(t * 2.6); D.copy(d).add(V(0, .12, 0)); }
         else if (u > .45) { T.set(A.s * .34, 1.10 + .015 * Math.sin(t * 2), .20); D.set(A.s * .55, .35, .75); }
       } else if (s < .75) {
-        if (A.s < 0) { const w = Math.sin(t * 5.2) * (.6 + .4 * Math.sin(t * .8)); T.set(-.47 + w * .025, 1.385, .13); D.set(-.42 + w * .38, 1, .14); } else { T.set(.45, 1.29, .17); D.set(.25, -.3, 1); }
+        if (returning && t < greetingEnd && A.s > 0) { T.set(.44,1.38,.14); D.set(.34+.36*Math.sin(t*7),1,.1); }
+        else if (A.s < 0) { const w = Math.sin(t * 5.2) * (.6 + .4 * Math.sin(t * .8)); T.set(-.47 + w * .025, 1.385, .13); D.set(-.42 + w * .38, 1, .14); } else { T.set(.45, 1.29, .17); D.set(.25, -.3, 1); }
       } else if (s > 18.2) {
-        if (A.s < 0) { T.set(-.47, 1.40 + .01 * Math.sin(t), .12); D.set(-.55, 1, .12); } else { const w = Math.sin(t * 5); T.set(.44 + w * .02, 1.395, .14); D.set(.35 + w * .26, 1, .15); }
+        if (A.s < 0) { T.set(-.47, 1.40 + .01 * Math.sin(t), .12); D.set(-.55, 1, .12); } else { const w = Math.sin(t * 7); T.set(.44 + w * .02, 1.395, .14); D.set(.35 + w * .45, 1, .15); }
+      }
+      if (A.s < 0 && s < .75) {
+        T.lerp(V(-.38,1.24,.27),pose.inspect);
+        D.lerp(V(-.24,.4,1),pose.inspect);
       }
       if (pose.sit+pose.sleep>.001) {
         const rest=Math.max(pose.sit,pose.sleep);
@@ -543,7 +565,7 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     tools.forEach((k, i) => { const on = beat === 6 + i ? 1 : 0; k.a = damp(k.a, on, on ? 4 : 5, dt); const a = ease(k.a); k.o.position.set(k.home.x, k.home.y - .1 * a, k.home.z + .24 * a); k.o.scale.setScalar(1 + .09 * a); k.o.rotation.set(-.04 * a, Math.sin(t * 1.3) * .16 * a, 0); k.ms.forEach(m => { m.emissiveIntensity = .1 + .22 * a; }); k.g.scale.setScalar(1 + .1 * a); });
     pods.forEach((p, i) => {
       const selected=detail.index===i;
-      const on=detail.open?selected:beat===11+i;
+      const on=detail.open?selected:(pointing?preview:beat)===11+i;
       p.a=damp(p.a,+on,on?4:5,dt);
       const a=ease(p.a)*(1-zoom);
       p.g.visible=Math.abs(p.g.position.z-camera.position.z)<18 && (zoom<.68 || selected);
@@ -555,24 +577,25 @@ export async function start(canvas, onFrame, tick = () => {}, openProject = () =
     });
 
     /* daylight to starlight */
-    const n = skyCol(s, 10), U = sky.uniforms; skyCol(s, 1, U.z.value); skyCol(s, 2, U.m.value); skyCol(s, 3, U.h.value); skyCol(s, 4, U.g.value); skyCol(s, 5, scene.fog.color); skyCol(s, 6, sun.color); U.n.value = n; motes.uniforms.n.value = n;
-    const cloud = ease((s-4.6)/2) * (1-ease((s-8)/2.4));
+    const light = daylight(s,dt,calm);
+    const n = skyCol(light, 10), U = sky.uniforms; skyCol(light, 1, U.z.value); skyCol(light, 2, U.m.value); skyCol(light, 3, U.h.value); skyCol(light, 4, U.g.value); skyCol(light, 5, scene.fog.color); skyCol(light, 6, sun.color); U.n.value = n; motes.uniforms.n.value = n;
+    const cloud = ease((light-4.6)/2) * (1-ease((light-8)/2.4));
     U.overcast.value = cloud;
     const moon = ease((n-.34)/.52);
     U.orb.value.set(-.06 + moon*(portrait ? .34 : .06),
-      .175 + .46*Math.sin(Math.PI*clamp(s/12)) - .105*ease((s-12)/3) + .24*moon, -1).normalize();
-    sun.intensity = skyCol(s, 7) * (1-.24*cloud); const sl = skyCol(s, 8), lp = skyCol(s, 9); hemi.intensity = sl * .55; scene.environmentIntensity = sl * .5; sunK.value = Math.max(.12, sun.intensity / 4.4); signal.uniforms.uK.value = .8 + lp * .25;
+      .175 + .46*Math.sin(Math.PI*clamp(light/12)) - .105*ease((light-12)/3) + .24*moon, -1).normalize();
+    sun.intensity = skyCol(light, 7) * (1-.24*cloud); const sl = skyCol(light, 8), lp = skyCol(light, 9); hemi.intensity = sl * .55; scene.environmentIntensity = sl * .5; sunK.value = Math.max(.12, sun.intensity / 4.4); signal.uniforms.uK.value = .8 + lp * .25;
     lamps.forEach(l => l.intensity = lp * 1.5); face.position.copy(camera.position).lerp(pip.position.clone().setY(2.1), .55); face.position.y = 2.2; face.intensity = 1.6 + lp * .9;
-    const cz = THREE.MathUtils.clamp(tgt.z, -28, -1.2), cx = tgt.x * .4; sun.target.position.set(cx, .5, cz + 1); sun.position.set(cx - 9.5, 8.2 - ease((s - 9.6) / 7) * 2.2, cz + 1 + (-5.2 + ease(s / 4) * 8.2 + ease((s - 17.2) / .8)));
+    const cz = THREE.MathUtils.clamp(tgt.z, -28, -1.2), cx = tgt.x * .4; sun.target.position.set(cx, .5, cz + 1); sun.position.set(cx - 9.5, 8.2 - ease((light - 9.6) / 7) * 2.2, cz + 1 + (-5.2 + ease(light / 4) * 8.2 + ease((light - 17.2) / .8)));
     if (!draw) return;
-    animateWildlife(t,n);
+    animateWildlife(t,n,pip,pose.inspect*(1-ease(s/.75)));
     waterPlants();
     foliage?.update(camera);
-    updateAlps(renderer, camera, dome, sun, s);
+    updateAlps(renderer, camera, dome, sun, light);
     if (bloom) bloom.strength = .16 + n * .22;
     composer ? composer.render(dt) : renderer.render(scene, camera);
-    sound?.frame(s,beat,camera,pip,pod);
-    onFrame(s, beat, pods, camera);
+    sound?.frame(light,beat,camera,pip,pod);
+    onFrame(s, beat, pods, camera, light);
   }
   let last = performance.now(), run = true, slow = 0, frames = 0, lifts = 0; const top = dpr;
   renderer.info.autoReset = false;

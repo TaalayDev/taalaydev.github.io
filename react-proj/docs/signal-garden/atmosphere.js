@@ -41,6 +41,13 @@ export function skyMaterial(uniforms) {
         c+=rim*light*(.74*exp(-dist*5.)+.96*exp(-dist*22.))*(1.-.88*night);
 
         if(n>.01 && y>.01){
+          // Soft folds of the aurora spread across the northern horizon.
+          float aX=v.x*5.+uT*.045;
+          float fold=.31+.065*sin(aX)+.042*sin(2.8*aX+uT*.13);
+          float curtain=exp(-abs(y-fold)*mix(36.,9.,step(fold,y)));
+          float threads=.38+.62*noise2d(vec2(aX*17.,uT*.18));
+          c+=mix(vec3(.015,.46,.28),vec3(.18,.08,.47),smoothstep(0.,.16,y-fold))
+            *curtain*threads*night*smoothstep(.25,.92,-v.z);
           float band=pow(max(0.,1.-abs(dot(v,normalize(vec3(.75,.35,.35))))*2.2),3.);
           c+=n*band*vec3(.04,.062,.108);
           vec2 p=v.xy*175.;
@@ -131,7 +138,8 @@ export function wildlife(scene) {
     }
     mesh.instanceMatrix.needsUpdate = true;
   }
-  return (t,night) => {
+  const visitor = new THREE.Vector3();
+  return (t,night,pip,inspect) => {
     const fade = 1-THREE.MathUtils.smoothstep(night,.08,.42);
     flock.visible = butterflies.visible = fade>0;
     if (!fade) return;
@@ -144,8 +152,12 @@ export function wildlife(scene) {
     }
     beds.forEach(([x,y,z],i) => {
       const a=t*(.81+i*.047)+i*3;
-      pair(butterflies,i,x+.29*Math.sin(a),y+.15*Math.sin(a*2)+.045*Math.sin(t*5),
-        z+.21*Math.cos(a),a-1.57,.48,.69+.59*Math.sin(t*22+i),.097*fade);
+      visitor.set(x+.29*Math.sin(a),y+.15*Math.sin(a*2)+.045*Math.sin(t*5),z+.21*Math.cos(a));
+      if (i===0 && inspect>.001) {
+        const perch=pip.localToWorld(new THREE.Vector3(-.43,1.43+.04*Math.sin(t*5),.42));
+        visitor.lerp(perch,inspect);
+      }
+      pair(butterflies,i,visitor.x,visitor.y,visitor.z,a-1.57,.48,.69+.59*Math.sin(t*22+i),.097*fade);
     });
   };
 }

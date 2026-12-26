@@ -120,7 +120,7 @@ function outdoorMaterial(uniforms, wind = 0, rock = false) {
       }`,
     fragmentShader: `
       uniform vec3 lightDir, sunlight, haze, m;
-      uniform float n, level, overcast;
+      uniform float n, level, overcast, uT;
       varying vec3 tint, world, norm;
       void main() {
         if (world.y < level) discard;
@@ -132,6 +132,8 @@ function outdoorMaterial(uniforms, wind = 0, rock = false) {
         float valley = exp(-max(world.y,0.)*.32)*smoothstep(12.,62.,d);
         mist += (1.-mist)*valley*(.15+.25*overcast)*(1.-n);
         vec3 ambient = mix(vec3(.27,.34,.43) + m*.18,vec3(.045,.083,.16),n);
+        float shade = sin(world.x*.32+uT*.3)+sin(world.z*.45+world.x*.15-uT*.12);
+        sun *= 1.-(.22+.39*overcast)*smoothstep(.2,1.65,shade);
         vec3 lit = tint * (ambient*(.72+.28*normalW.y) + sunlight * sun);
         ${rock ? `
         // Break up broad faces with narrow seams running down the rock.
@@ -204,6 +206,22 @@ function addLake(scene, uniforms, small) {
         pool *= (1.-n*.89)*(.91+wave*.16);
         float fresnel = .24+.53*pow(1.-abs(eye.y),4.);
         vec3 c = mix(pool,reflection,fresnel*(.6+.4*depth));
+        if(distance(cameraPosition,world)<32.){
+          vec2 cell=floor(p/3.);
+          float age=fract(uT*.38+hash(cell));
+          float r=length(mod(p,3.)-1.5);
+          float ring=1.-smoothstep(.01,.052,abs(r-age*1.16));
+          c+=vec3(.12,.32,.31)*ring*age*(1.-age)*smoothstep(.4,.85,hash(cell+3.));
+          // Small shoals below the surface, with independently moving tails.
+          vec2 f=mod(p+vec2(uT*.52,.18*sin(p.x*2.+uT)),vec2(6.,4.))-vec2(3.,2.);
+          for(int j=0;j<3;j++){
+            vec2 q=f-vec2(.44,.26)*float(j);
+            q.y+=.032*sin(uT*6.+float(j))*smoothstep(.05,.25,q.x);
+            float fish=1.-smoothstep(.8,1.,length(q*vec2(5.,17.)));
+            if(q.x>.12 && q.x<.26 && abs(q.y)<(q.x-.1)*.48) fish=1.;
+            c=mix(c,vec3(.92,.39,.09),fish*.65*(1.-n*.8)*smoothstep(.1,.4,depth));
+          }
+        }
         float edge = (1.-smoothstep(.01,.25,depth)) * smoothstep(.62,.99,rings);
         c += vec3(.32,.45,.4)*edge*(1.-.85*n);
         // The bright band follows the glow on the sky dome.
@@ -308,10 +326,7 @@ function jetty() {
   const rope = new THREE.CatmullRomCurve3([vec(4.4,.59,.77),vec(4.12,.07,1.09),vec(3.7,.06,1.72)]);
   dock.add(new THREE.TubeGeometry(rope,10,.021,5), '#e6cb92',0,0,0);
   const deck = dock.finish().translate(0,.32,0);
-  const assembly = model();
-  assembly.add(deck,'#ffffff',0,0,0);
-  assembly.add(boat.finish(), '#ffffff', 5.34, 0, 1.72);
-  return assembly.finish();
+  return [deck,boat.finish()];
 }
 
 function tree(kind, rnd) {
@@ -543,7 +558,13 @@ export function buildAlps(scene, sky, small, foliage) {
   scene.add(meadow);
 
   const dockZ = -9.5;
-  const dock = new THREE.Mesh(jetty(),earth);
+  const [deck,hull] = jetty();
+  const boat = new THREE.Mesh(hull,earth);
+  boat.layers.enable(1);
+  const drift = boat.clone();
+  drift.scale.setScalar(.85);
+  scene.add(boat,drift);
+  const dock = new THREE.Mesh(deck,earth);
   dock.name = 'Cedar dock and rowboat';
   dock.position.set(9.55,WATER,dockZ);
   dock.layers.enable(1);
@@ -554,6 +575,11 @@ export function buildAlps(scene, sky, small, foliage) {
     uniforms.lightDir.value.subVectors(sun.position,sun.target.position).normalize();
     uniforms.sunlight.value.copy(sun.color).multiplyScalar(sun.intensity*.36);
     uniforms.haze.value.copy(scene.fog.color).lerp(sky.h.value,.22);
+    const t = sky.uT.value;
+    drift.position.set(6*sin(t*.055),WATER+.045*sin(t*1.55),-43+2*cos(t*.055));
+    drift.rotation.set(.03*sin(t),.22*sin(t*.055),.03*cos(t));
+    boat.position.set(14.89+.08*sin(.65*t),WATER+.04*sin(t*1.72),dockZ+1.72+.08*cos(.81*t));
+    boat.rotation.set(.046*sin(1.42*t),.05*cos(.53*t),.019*sin(t));
     reflect(renderer,camera,dome,s);
   };
 }

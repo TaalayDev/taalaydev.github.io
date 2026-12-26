@@ -164,6 +164,7 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
 <dialog id="menu" aria-label="Menu" data-lenis-prevent>
   <button class="x" type="button" aria-label="Close menu"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m4 4 12 12M16 4 4 16"/></svg></button>
   <nav><a href="#top">Welcome</a><a href="#career" data-s="2.4" style="--d:0">Journey</a><a href="#tools" data-s="6.5" style="--d:1">Tech stack</a><a href="#projects" data-s="10.5" style="--d:2">Projects</a><a class="stories" href="#projects" data-s="15">Stories</a><a href="#contact" data-s="19.4" style="--d:3">Contact</a></nav>
+  <label class="light-choice">Time of day <select data-light aria-label="Time of day"><option value="">Auto</option><option value="0">Dawn</option><option value="4">Day</option><option value="7.5">Rain</option><option value="12">Sunset</option><option value="19.4">Night</option></select></label>
   <div class="mixer" role="group" aria-label="Sound settings">
     <button type="button" data-sound aria-pressed="false" aria-label="Garden sound">Sound <span aria-hidden="true"></span></button>
     <label>Music<input type="range" min="0" max="100" data-mix="music"></label>
@@ -284,7 +285,7 @@ html:not(.js) .see~.burger,.flat .tour,.flat .hello,.flat .next,.flat .dial,html
     </button>
   </div>
   <a class="gh" href="https://github.com/TaalayDev">GitHub <span aria-hidden="true">↗</span></a>
-  <svg class="dial" viewBox="0 0 44 25" aria-hidden="true"><path d="M3 23a19 19 0 0 1 38 0" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/><g id="orb"><circle r="5.5" fill="#ffab3d"/><circle id="bite" cx="9" cy="-3" r="5" fill="#141d12" opacity="0"/></g></svg>
+  <label class="dial" title="Time of day"><select data-light aria-label="Time of day"><option value="">Auto</option><option value="0">Dawn</option><option value="4">Day</option><option value="7.5">Rain</option><option value="12">Sunset</option><option value="19.4">Night</option></select><svg viewBox="0 0 44 25" aria-hidden="true"><path d="M3 23a19 19 0 0 1 38 0" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/><g id="orb"><circle r="5.5" fill="#ffab3d"/><circle id="bite" cx="9" cy="-3" r="5" fill="#141d12" opacity="0"/></g></svg></label>
 </div>
 <div class="grain"></div>
 <dialog id="project-view" aria-labelledby="project-title" data-lenis-prevent>
@@ -317,14 +318,15 @@ fit(); addEventListener('resize', fit); document.fonts.ready.then(fit);
 
 /* everything the scroll position controls */
 const seen = (el, o) => { el.style.opacity = o; el.style.visibility = o > .02 ? 'visible' : 'hidden'; };
-function ui(s, beat) {
+function ui(s, beat, pods, camera, light = s) {
   controls?.update(s,beat);
+  body.classList.toggle("after-dark",light>15.5);
   now = s; const phone = narrow.matches;
   const h = 1 - ease((s - .4) / .5), f = ease((s - 18.25) / .45); seen(hero, h); h1.style.transform = `translateY(${-s * .4 * innerHeight * .94}px)`;
   seen(fin, f); fin.style.transform = `translateY(${(1 - f) * 34}px)`; body.classList.toggle('fin-on', f > .5);
   const w = STATIONS.map((k, i) => { const o = win(s, k), y = (s < k[1] ? 1 : -1) * (1 - o) * 30; seen(sts[i], o); sts[i].style.transform = `translateY(${phone ? y + 'px' : 'calc(-50% + ' + y + 'px)'})`; return o; });
   shade.l.style.opacity = Math.max(w[0], w[1], w[3], phone ? f : 0); shade.r.style.opacity = w[2]; shade.fog.style.opacity = h;
-  const a = Math.PI * (1 - clamp(s / END)), moon = ease((s - 17.2) / .6); $('#orb').setAttribute('transform', `translate(${22 + 19 * Math.cos(a)} ${23 - 19 * Math.sin(a)})`);
+  const a = Math.PI * (1 - clamp(light / END)), moon = ease((light - 17.2) / .6); $('#orb').setAttribute('transform', `translate(${22 + 19 * Math.cos(a)} ${23 - 19 * Math.sin(a)})`);
   $('#orb').firstElementChild.setAttribute('fill', moon > .5 ? '#e9ede4' : '#ffab3d'); $('#bite').setAttribute('opacity', moon); $('#bite').setAttribute('cx', 9 - 6 * moon);
   if (beat >= 0 && beat !== on) { on = beat; items.forEach((e, i) => { e.classList.toggle('on', i === beat); e.classList.toggle('done', i < beat); }); }
 }

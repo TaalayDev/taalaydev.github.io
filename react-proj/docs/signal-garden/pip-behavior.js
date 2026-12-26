@@ -114,7 +114,7 @@ export function companion({sound,pip,eyes,head,sprout,calm,redraw}) {
 }
 
 // Ignore drags and let native scrolling and the HTML controls take precedence.
-export function picking(canvas,camera,pip,targets,friend,open,available) {
+export function picking(canvas,camera,pip,targets,friend,open,available,hover) {
   const ray=new T.Raycaster(), point=new T.Vector2();
   let down=null;
   function hit(e) {
@@ -141,8 +141,12 @@ export function picking(canvas,camera,pip,targets,friend,open,available) {
   canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
   canvas.addEventListener('pointercancel',()=>{down=null;});
   canvas.addEventListener('pointermove',e=>{
-    if(e.pointerType==='mouse') canvas.style.cursor=hit(e)!==undefined?'pointer':'';
+    if(e.pointerType!=='mouse') return;
+    const target=hit(e);
+    canvas.style.cursor=target!==undefined?'pointer':'';
+    hover(target);
   });
+  canvas.addEventListener('pointerleave',()=>hover());
   canvas.addEventListener('click',e=>{
     if(!down || Math.hypot(e.clientX-down[0],e.clientY-down[1])>9) return;
     down=null;
