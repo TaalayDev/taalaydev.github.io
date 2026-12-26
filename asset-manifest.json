@@ -1,15 +1,44 @@
 {
   "files": {
-    "main.css": "/static/css/main.e1168317.css",
-    "main.js": "/static/js/main.26620871.js",
-    "static/js/488.288d76f4.chunk.js": "/static/js/488.288d76f4.chunk.js",
     "index.html": "/index.html",
-    "main.e1168317.css.map": "/static/css/main.e1168317.css.map",
-    "main.26620871.js.map": "/static/js/main.26620871.js.map",
-    "488.288d76f4.chunk.js.map": "/static/js/488.288d76f4.chunk.js.map"
+    "static/garden/assets/archivo.woff2": "/static/garden/assets/archivo.woff2",
+    "static/garden/assets/garden.glb": "/static/garden/assets/garden.glb",
+    "static/garden/assets/garden.json": "/static/garden/assets/garden.json",
+    "static/garden/assets/github-qr.png": "/static/garden/assets/github-qr.png",
+    "static/garden/assets/icons/picell-3d.svg": "/static/garden/assets/icons/picell-3d.svg",
+    "static/garden/assets/icons/project-0.webp": "/static/garden/assets/icons/project-0.webp",
+    "static/garden/assets/icons/project-3.webp": "/static/garden/assets/icons/project-3.webp",
+    "static/garden/assets/icons/project-4.webp": "/static/garden/assets/icons/project-4.webp",
+    "static/garden/assets/icons/project-5.webp": "/static/garden/assets/icons/project-5.webp",
+    "static/garden/assets/icons/project-6.webp": "/static/garden/assets/icons/project-6.webp",
+    "static/garden/assets/icons/project-7.webp": "/static/garden/assets/icons/project-7.webp",
+    "static/garden/assets/icons/project-8.webp": "/static/garden/assets/icons/project-8.webp",
+    "static/garden/assets/icons/while-youre-here.svg": "/static/garden/assets/icons/while-youre-here.svg",
+    "static/garden/assets/journey.glb": "/static/garden/assets/journey.glb",
+    "static/garden/assets/pip-hover.glb": "/static/garden/assets/pip-hover.glb",
+    "static/garden/assets/poster-1024.webp": "/static/garden/assets/poster-1024.webp",
+    "static/garden/assets/poster-2048.webp": "/static/garden/assets/poster-2048.webp",
+    "static/garden/assets/poster-phone.webp": "/static/garden/assets/poster-phone.webp",
+    "static/garden/assets/screens/constellation.jpg": "/static/garden/assets/screens/constellation.jpg",
+    "static/garden/assets/screens/dialogue.webp": "/static/garden/assets/screens/dialogue.webp",
+    "static/garden/assets/screens/doodle.jpg": "/static/garden/assets/screens/doodle.jpg",
+    "static/garden/assets/screens/elevator-flow.webp": "/static/garden/assets/screens/elevator-flow.webp",
+    "static/garden/assets/screens/iphone-animation-listing.webp": "/static/garden/assets/screens/iphone-animation-listing.webp",
+    "static/garden/assets/screens/iphone-listing.webp": "/static/garden/assets/screens/iphone-listing.webp",
+    "static/garden/assets/screens/iphone-rig-listing.webp": "/static/garden/assets/screens/iphone-rig-listing.webp",
+    "static/garden/assets/screens/leave-returned-menu.webp": "/static/garden/assets/screens/leave-returned-menu.webp",
+    "static/garden/assets/screens/love-me.webp": "/static/garden/assets/screens/love-me.webp",
+    "static/garden/assets/screens/picell-3d.webp": "/static/garden/assets/screens/picell-3d.webp",
+    "static/garden/assets/screens/picell-start.webp": "/static/garden/assets/screens/picell-start.webp",
+    "static/garden/assets/screens/tsuzuki.webp": "/static/garden/assets/screens/tsuzuki.webp",
+    "static/garden/assets/screens/while-here.webp": "/static/garden/assets/screens/while-here.webp",
+    "static/garden/assets/vendor/three.LICENSE": "/static/garden/assets/vendor/three.LICENSE",
+    "static/garden/assets/vendor/three.js": "/static/garden/assets/vendor/three.js",
+    "static/garden/garden-tour.js": "/static/garden/garden-tour.js",
+    "static/garden/projects.css": "/static/garden/projects.css",
+    "static/garden/projects.js": "/static/garden/projects.js"
   },
   "entrypoints": [
-    "static/css/main.e1168317.css",
-    "static/js/main.26620871.js"
+    "index.html"
   ]
 }

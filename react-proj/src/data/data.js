@@ -166,8 +166,8 @@ export const projects = [
         "name": "Love Me? YES",
         "image": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/3a/e8/f2/3ae8f2fc-11d1-dc52-c935-176cbb8f26da/Placeholder.mill/360x360bb.png",
         "platforms": {
-            "ios": "https://apps.apple.com/us/app/love-me-yes/id6777530857",
-            "macos": "https://apps.apple.com/us/app/love-me-yes/id6777530857",
+            "ios": "https://apps.apple.com/us/app/love-me-yes/id6759861262",
+            "macos": "https://apps.apple.com/us/app/love-me-yes/id6759861262",
         },
         "stack": ["Flutter", "JavaScript"],
         "description": "Love Me? Yes is a choice-driven visual novel that starts soft, personal, and almost comforting. Just a conversation, one reply at a time.",
@@ -180,6 +180,8 @@ export const projects = [
         "name": "While You're Here",
         "image": "https://img.itch.zone/aW1nLzI0NzY4NTEwLmpwZw==/315x250%23c/Qxprbq.jpg",
         "platforms": {
+            "ios": "https://apps.apple.com/us/app/while-youre-here-story-game/id6807429845",
+            "macos": "https://apps.apple.com/us/app/while-youre-here-story-game/id6807429845",
             "windows": "https://taalaydev.itch.io/while-youre-here"
         },
         "stack": ["HTML", "JavaScript"],
@@ -193,6 +195,7 @@ export const projects = [
         "name": "Picell 3D",
         "image": "https://img.itch.zone/aW1nLzI2MzQ5ODY1LmpwZw==/315x250%23c/lGjukk.jpg",
         "platforms": {
+            "macos": "https://apps.apple.com/us/app/picell3d-pixel-art-to-voxel/id6818467103",
             "windows": "https://taalaydev.itch.io/picell-3d"
         },
         "stack": ["Flutter"],
